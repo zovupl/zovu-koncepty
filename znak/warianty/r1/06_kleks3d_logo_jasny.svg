@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 910 390" width="910" height="390"><rect width="910" height="390" fill="#F6F4EF"/><g transform="translate(80,80) scale(0.44921875)"><defs>
+      <radialGradient id="klb" cx="0.34" cy="0.28" r="0.85"><stop offset="0" stop-color="#FFA27A"/><stop offset="0.38" stop-color="#FF5A28"/><stop offset="0.78" stop-color="#F03E12"/><stop offset="1" stop-color="#B82A08"/></radialGradient>
+      <radialGradient id="klh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff" stop-opacity="0.85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="klm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A0E02"/><stop offset="1" stop-color="#6B1A05"/></linearGradient>
+      <radialGradient id="klt" cx="0.5" cy="0.3" r="0.7"><stop offset="0" stop-color="#FF9C8A"/><stop offset="1" stop-color="#E5533F"/></radialGradient>
+      <radialGradient id="klc" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FF2E3A" stop-opacity="0.45"/><stop offset="1" stop-color="#FF2E3A" stop-opacity="0"/></radialGradient>
+      <filter id="klf" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
+      <filter id="klf2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+      <clipPath id="klcl"><path d="M256,40C340,36,410,70,446,128C484,190,486,268,470,330C452,402,398,462,316,474C236,486,150,474,94,420C44,372,28,300,40,232C52,160,96,92,160,62C190,48,222,42,256,40Z"/></clipPath>
+      <clipPath id="klmc"><path d="M178,300C178,286,190,278,206,278H306C322,278,334,286,334,300C334,372,300,414,256,414C212,414,178,372,178,300Z"/></clipPath>
+    </defs>
+    <ellipse cx="262" cy="488" rx="170" ry="16" fill="#000" opacity="0.16" filter="url(#klf)"/>
+    <path d="M256,40C340,36,410,70,446,128C484,190,486,268,470,330C452,402,398,462,316,474C236,486,150,474,94,420C44,372,28,300,40,232C52,160,96,92,160,62C190,48,222,42,256,40Z" fill="url(#klb)"/>
+    <g clip-path="url(#klcl)">
+      <path d="M256,40C340,36,410,70,446,128C484,190,486,268,470,330C452,402,398,462,316,474C236,486,150,474,94,420C44,372,28,300,40,232C52,160,96,92,160,62C190,48,222,42,256,40Z" fill="none" stroke="#7A1C02" stroke-opacity="0.35" stroke-width="40" filter="url(#klf)" transform="translate(-10,-14)"/>
+      <ellipse cx="180" cy="120" rx="110" ry="62" fill="url(#klh)" transform="rotate(-24 180 120)" opacity="0.9"/>
+      
+    </g>
+    <ellipse cx="128" cy="292" rx="44" ry="28" fill="url(#klc)"/><ellipse cx="384" cy="292" rx="44" ry="28" fill="url(#klc)"/>
+    <g fill="none" stroke="#3A0E02" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M144,182L196,210L144,238"/><path d="M368,182L316,210L368,238"/>
+    </g>
+    <path d="M178,300C178,286,190,278,206,278H306C322,278,334,286,334,300C334,372,300,414,256,414C212,414,178,372,178,300Z" fill="url(#klm)"/>
+    <g clip-path="url(#klmc)">
+      <rect x="160" y="260" width="200" height="40" fill="#FFF8F2"/>
+      <ellipse cx="256" cy="420" rx="62" ry="46" fill="url(#klt)"/>
+    </g>
+    <path d="M206,286H306" stroke="#fff" stroke-opacity="0.25" stroke-width="3" stroke-linecap="round"/></g><g transform="translate(346,125) scale(1.4)"><path transform="translate(0,0)" d="M2,0H70V17L27,83H72V100H0V83L43,17H2Z" fill="#111111" fill-rule="evenodd" /><path transform="translate(79,0)" d="M0,50a50,51 0 1,0 100,0a50,51 0 1,0 -100,0ZM21,50a29,32 0 1,0 58,0a29,32 0 1,0 -58,0Z" fill="#111111" fill-rule="evenodd" /><path transform="translate(182,0)" d="M0,0H22L42,74L62,0H84L54,100H30Z" fill="#111111" fill-rule="evenodd" /><path transform="translate(272,0)" d="M0,0H21V60A16,17 0 0 0 53,60V0H74V60A37,40 0 0 1 0,60Z" fill="#111111" fill-rule="evenodd" /></g></svg>
