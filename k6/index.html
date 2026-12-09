@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F6F4EF">
+<title>ZOVU, koncept 6: ZOVU odpisuje</title>
+<link rel="icon" href="../logo/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../logo/favicon_32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../logo/favicon_16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="../logo/favicon_180.png">
+<link rel="stylesheet" href="../fonts.css">
+<link rel="preload" as="image" href="../media/r1.webp">
+<style>
+:root{
+  --bg:#F6F4EF;--paper:#fff;--ink:#111;--acc:#FF4A1C;--muted:#5d5a53;--tone:#ECE8DF;--dark:#111;
+  --disp:'Inter Tight',system-ui,sans-serif;--txt:'Inter',system-ui,sans-serif;--serif:'Instrument Serif',Georgia,serif;
+  --hdr:64px;--sab:env(safe-area-inset-bottom,0px);--sat:env(safe-area-inset-top,0px);
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--hdr) + var(--sat) + 12px)}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.5 var(--txt);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img,video{display:block;max-width:100%;height:auto}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:6px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-9999px;top:8px;z-index:99;background:var(--ink);color:var(--bg);padding:12px 16px}
+.skip:focus{left:8px}
+svg{display:block}
+
+/* ---------- układ ---------- */
+.app{display:grid;grid-template-columns:minmax(0,1fr);min-height:100svh}
+.side,.info{display:none}
+.chat{position:relative;min-width:0;display:flex;flex-direction:column;min-height:100svh}
+
+/* ---------- nagłówek czatu ---------- */
+.hdr{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;
+  padding:calc(10px + var(--sat)) 12px 10px 16px;min-height:calc(var(--hdr) + var(--sat));background:var(--bg)}
+.hdr::after{content:"";position:absolute;left:0;right:0;top:100%;height:14px;background:var(--bg);opacity:0;transition:opacity .2s;pointer-events:none;
+  -webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent)}
+.ava{flex:0 0 auto;width:44px;height:44px;border-radius:50%;background:var(--ink);display:grid;place-items:center}
+.ava img{width:26px;height:26px}
+.who{min-width:0;flex:1}
+.who b{display:block;font:800 19px/1.1 var(--disp);letter-spacing:-.02em}
+.who span{display:block;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s}
+.who span.live{color:var(--acc);font-weight:600}
+.hbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--paper);text-decoration:none;transition:transform .15s}
+.hbtn:active{transform:scale(.92)}
+.hbtn svg{width:22px;height:22px}
+
+/* ---------- strumień ---------- */
+.feed{flex:1;width:100%;max-width:760px;margin:0 auto;padding:6px 12px 28px}
+.sec{scroll-margin-top:calc(var(--hdr) + var(--sat) + 12px)}
+.sys{display:block;width:fit-content;max-width:88%;margin:18px auto 14px;padding:6px 14px;border-radius:999px;background:var(--tone);
+  font-size:14px;font-weight:600;color:#3d3a35;text-align:center}
+.sys.hint{font-weight:500}
+.hd{display:none}
+@media (hover:hover) and (pointer:fine) and (min-width:700px){.ht{display:none}.hd{display:inline}}
+.m{position:relative;display:flex;margin-top:6px}
+.m.z{justify-content:flex-start}
+.m.me{justify-content:flex-end}
+.m.z+.m.me,.m.me+.m.z,.sys+.m{margin-top:18px}
+.b{position:relative;z-index:1;max-width:min(86%,560px);padding:12px 16px;border-radius:22px;background:var(--paper);overflow-wrap:break-word;
+  touch-action:pan-y;transition:transform .25s var(--ease)}
+.z .b{border-bottom-left-radius:6px}
+.me .b{background:var(--acc);color:var(--ink);border-bottom-right-radius:6px}
+.b p+p{margin-top:8px}
+.b strong{font-weight:700}
+.me .b{font:800 22px/1.15 var(--disp);letter-spacing:-.02em;padding:12px 18px 14px}
+.me .b.q{font-size:20px}
+.tick{position:absolute;right:12px;bottom:7px;display:flex;align-items:center;gap:4px;font:500 12px/1 var(--txt);letter-spacing:0;color:#111;opacity:.75}
+.tick svg{width:18px;height:12px}
+
+/* bańki duże (tytuły ZOVU) */
+.b.big{background:var(--dark);color:var(--bg);padding:16px 20px 18px}
+.b.big h1,.b.big h2{font:800 clamp(44px,12.4vw,76px)/.95 var(--disp);letter-spacing:-.045em}
+.b.big h2{font-size:clamp(40px,11vw,68px)}
+
+/* linki-przyciski w bańkach */
+.act{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-top:12px;padding:0 18px;border-radius:999px;
+  background:var(--acc);color:var(--ink);font:700 16px/1 var(--txt);text-decoration:none;transition:transform .15s,background-color .15s}
+.act:hover{background:#ff6a42}
+.act:active{transform:scale(.97)}
+.act.ink{background:var(--ink);color:var(--bg)}
+.act.ink:hover{background:#2b2b2b}
+.big .act{background:var(--acc);color:var(--ink)}
+.lnk{font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--acc)}
+
+/* usługi */
+.svc h3{font:800 19px/1.2 var(--disp);letter-spacing:-.015em}
+.svc p{margin-top:3px;font-size:16px;line-height:1.45}
+
+/* rolki */
+.reel{padding:5px;width:min(52vw,210px)}
+.reel .v{position:relative;aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:var(--tone)}
+.reel video,.reel .v>img{width:100%;height:100%;object-fit:cover}
+.reel .cap{padding:9px 9px 5px;font-size:15px;line-height:1.4}
+.strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:12px;margin:6px -12px 0;padding:2px 12px 6px;scrollbar-width:none;overscroll-behavior-x:contain}
+.strip::-webkit-scrollbar{display:none}
+.strip .v{flex:0 0 40vw;max-width:170px;scroll-snap-align:start;position:relative;aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:var(--tone)}
+.strip .v:first-child{border-bottom-left-radius:6px}
+.strip video{width:100%;height:100%;object-fit:cover}
+.pl{position:absolute;inset:auto auto 10px 10px;width:34px;height:34px;border-radius:50%;background:rgba(17,17,17,.72);display:grid;place-items:center;transition:opacity .25s;pointer-events:none}
+.pl svg{width:14px;height:14px;fill:#F6F4EF}
+.v.on .pl{opacity:0}
+
+/* album postów */
+.album{padding:5px;width:min(80%,420px)}
+.album .g{display:grid;grid-template-columns:1fr 1fr;gap:4px;border-radius:18px;overflow:hidden}
+.album img{width:100%;aspect-ratio:4/5;object-fit:cover;background:var(--tone)}
+.album .cap{padding:9px 9px 5px;font-size:15px}
+
+/* wiadomość głosowa */
+.voice{width:min(86%,460px)}
+.vrow{display:flex;align-items:center;gap:12px}
+.vplay{flex:0 0 auto;width:48px;height:48px;border-radius:50%;background:var(--acc);display:grid;place-items:center;transition:transform .15s}
+.vplay:active{transform:scale(.92)}
+.vplay svg{width:18px;height:18px;fill:var(--ink)}
+.wave{flex:1;display:flex;align-items:center;gap:2px;height:36px;min-width:0}
+.wave i{flex:1;min-width:2px;border-radius:2px;background:#cfc9bd;transition:background-color .1s}
+.wave i.p{background:var(--ink)}
+.dur{flex:0 0 auto;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.trans{margin-top:10px;font:400 21px/1.35 var(--serif);font-style:italic;color:var(--ink)}
+.trans[hidden]{display:none}
+.vnote{margin-top:8px;font-size:14px;color:var(--muted)}
+
+/* przekazane realizacje */
+.fwd{display:block;padding:6px 6px 14px;width:min(88%,520px);text-decoration:none}
+.fh{display:flex;align-items:center;gap:6px;padding:4px 8px 8px;font-size:14px;color:var(--muted);font-style:italic}
+.fh svg{width:16px;height:16px}
+.fwd img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:16px;background:var(--tone)}
+.fwd h3{margin:12px 10px 0;font:800 26px/1.05 var(--disp);letter-spacing:-.03em}
+.fwd .kat{margin:3px 10px 0;font-size:15px;color:var(--muted)}
+.fwd .op{margin:8px 10px 0;font-size:16px;line-height:1.45}
+.fwd .res{margin:12px 10px 0;padding:10px 12px;border-radius:12px;background:var(--acc);font:800 18px/1.2 var(--disp);letter-spacing:-.01em}
+.fwd:hover h3{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px;text-decoration-color:var(--acc)}
+
+/* podglądy linków (strony) */
+.links{padding:6px;width:min(88%,520px)}
+.links ul{list-style:none;display:grid;gap:4px}
+.links a{display:grid;grid-template-columns:104px 1fr;gap:12px;align-items:center;padding:6px;border-radius:14px;background:var(--bg);text-decoration:none;min-height:72px;transition:background-color .15s}
+.links a:hover{background:var(--tone)}
+.links img{width:104px;aspect-ratio:16/10;object-fit:cover;border-radius:10px;background:var(--tone)}
+.links b{display:block;font:800 17px/1.15 var(--disp);letter-spacing:-.01em}
+.links span{display:block;font-size:14px;color:var(--muted);line-height:1.35}
+.links .cap{padding:6px 8px 4px;font-size:15px}
+
+/* cennik */
+.price{width:min(88%,440px);padding:16px 18px 18px}
+.price h3{font:800 20px/1.1 var(--disp)}
+.amt{margin-top:6px;font:900 54px/1 var(--disp);letter-spacing:-.04em}
+.amt small{font:600 16px/1 var(--txt);letter-spacing:0;margin-left:4px}
+.price ul{list-style:none;margin-top:12px;display:grid;gap:6px;font-size:16px}
+.price li{padding-left:20px;position:relative}
+.price li::before{content:"";position:absolute;left:2px;top:.55em;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.price.dark{background:var(--dark);color:var(--bg)}
+.quote{display:block;margin:-4px -6px 12px;padding:8px 12px;border-radius:12px;background:#2a2a28;font-size:14px;color:#d8d4cb}
+.quote b{display:block;color:var(--acc);font-size:13px}
+.react{position:absolute;right:14px;bottom:-14px;display:flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:var(--paper);color:var(--ink);font-size:14px;font-weight:600;border:2px solid var(--bg)}
+
+/* zespół */
+.person{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:start;padding:10px 16px 14px 10px;width:min(90%,520px)}
+.person img{width:84px;height:84px!important;border-radius:16px;object-fit:cover;background:var(--tone)}
+.person h3{font:800 21px/1.1 var(--disp);letter-spacing:-.02em}
+.person .rola{font-size:14px;font-weight:600;color:var(--acc);filter:brightness(.82)}
+.person p{font-size:16px;line-height:1.45;margin-top:4px}
+.person a{display:inline-block;margin-top:6px;font-size:15px;padding:6px 0}
+
+/* kontakt */
+.card{width:min(88%,460px);padding:6px}
+.card a.row{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;text-decoration:none;min-height:56px;transition:background-color .15s}
+.card a.row:hover{background:var(--bg)}
+.card .ic{flex:0 0 auto;width:40px;height:40px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
+.card .ic svg{width:20px;height:20px}
+.card .row b{display:block;font:800 19px/1.15 var(--disp);letter-spacing:-.01em;overflow-wrap:anywhere}
+.card .row span{display:block;font-size:13px;color:var(--muted)}
+.soc{display:flex;flex-wrap:wrap;gap:4px 6px;padding:6px 8px 4px}
+.soc a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font-weight:700;font-size:15px;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.card .act{margin:8px 6px 6px}
+
+#tail{height:0}
+.js #tail{height:72svh}
+.js #tail.end,.fullshot #tail{height:0}
+.foot{margin:28px 0 8px;text-align:center;font-size:14px;color:var(--muted)}
+.foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px;margin-top:6px}
+.foot nav a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.foot nav a:hover{color:var(--ink);text-decoration:underline}
+
+/* ---------- dok: szybkie odpowiedzi + pole ---------- */
+.dock{position:sticky;bottom:0;z-index:30;background:var(--bg);padding:6px 0 calc(8px + var(--sab))}
+.dock::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:18px;background:var(--bg);
+  -webkit-mask:linear-gradient(transparent,#000);mask:linear-gradient(transparent,#000);pointer-events:none}
+.dock-in{max-width:760px;margin:0 auto}
+.chips{display:flex;gap:8px;overflow-x:auto;scroll-padding-inline:12px;padding:2px 12px 8px;scrollbar-width:none;scroll-snap-type:x proximity}
+.chips::-webkit-scrollbar{display:none}
+.chips a{flex:0 0 auto;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--ink);
+  font-weight:700;font-size:15px;text-decoration:none;white-space:nowrap;scroll-snap-align:start;transition:background-color .15s,color .15s,transform .15s}
+.chips a:active{transform:scale(.95)}
+.chips a.cur{background:var(--ink);color:var(--bg)}
+.chips a.hot{border-color:var(--acc);background:var(--acc)}
+.rq{display:flex;align-items:center;gap:10px;margin:0 12px 8px;padding:8px 8px 8px 14px;border-radius:14px;background:var(--paper)}
+.rq[hidden]{display:none}
+.rq div{min-width:0;flex:1}
+.rq b{display:block;font-size:13px;color:var(--acc);filter:brightness(.85)}
+.rq p{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rq button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.rq button svg{width:18px;height:18px}
+.send{display:flex;gap:8px;padding:0 12px}
+.send input{flex:1;min-width:0;height:52px;border:0;border-radius:999px;background:var(--paper);padding:0 20px;font:400 17px var(--txt);color:var(--ink)}
+.send input::placeholder{color:#76726a}
+.send input:focus{outline:3px solid var(--acc);outline-offset:0}
+.send button{flex:0 0 auto;width:52px;height:52px;border-radius:50%;background:var(--acc);display:grid;place-items:center;transition:transform .15s}
+.send button:active{transform:scale(.9)}
+.send button svg{width:22px;height:22px}
+
+/* ---------- pisanie / pojawianie ---------- */
+.js .wait{display:none!important}
+.m.typing,.m.rec{height:44px;overflow:hidden}
+.m.typing>*:not(.dots),.m.rec>*:not(.recl){visibility:hidden}
+.m.typing::before{content:"";position:absolute;left:0;top:0;width:74px;height:44px;border-radius:22px 22px 22px 6px;background:var(--paper)}
+.m .dots{display:none}
+.m.typing .dots{display:flex;position:absolute;left:18px;top:17px;gap:5px;z-index:1}
+.dots i{width:9px;height:9px;border-radius:50%;background:#8b867c;animation:dot 1s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+.m.rec::before{width:176px}
+.m.rec .dots{display:none}
+.m .recl{display:none}
+.m.rec .recl{display:flex;position:absolute;left:16px;top:12px;z-index:1;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--ink)}
+.recl i{width:10px;height:10px;border-radius:50%;background:var(--acc);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.m.pop>*{animation:pop .42s var(--ease) both}
+.m.pop>.swipe-ic{animation:none}
+.me.pop>.b{transform-origin:100% 100%}
+.z.pop>*{transform-origin:0 100%}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:none}}
+.b.flash{animation:flash .9s var(--ease)}
+@keyframes flash{0%{transform:scale(1)}25%{transform:scale(1.04)}100%{transform:scale(1)}}
+
+/* przeciągnij, żeby odpowiedzieć */
+.swipe-ic{position:absolute;left:8px;z-index:0;top:50%;width:30px;height:30px;margin-top:-15px;border-radius:50%;background:var(--tone);display:grid;place-items:center;opacity:0;transform:scale(.6);transition:opacity .15s,transform .15s}
+.swipe-ic svg{width:16px;height:16px}
+.b.drag{transition:none}
+
+/* zrzut całej strony */
+.fullshot .wait{display:flex!important}.fullshot .sys.wait{display:block!important}.fullshot .foot.wait{display:block!important}.fullshot .m.typing,.fullshot .m.rec{height:auto}.fullshot .m.typing>*,.fullshot .m.rec>*{visibility:visible}
+.fullshot .m.typing::before,.fullshot .m .dots,.fullshot .m .recl{display:none!important}
+.fullshot .dock,.fullshot .hdr{position:relative}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .js .wait{display:revert!important}
+}
+
+/* ---------- komputer: komunikator w trzech kolumnach ---------- */
+@media (min-width:1100px){
+  body{font-size:17px}
+  .app{grid-template-columns:320px minmax(0,1fr) 340px}
+  .side,.info{display:block;position:sticky;top:0;height:100vh;overflow-y:auto;scrollbar-width:thin}
+  .side{background:var(--dark);color:var(--bg);padding:24px 14px}
+  .info{background:var(--paper);padding:32px 24px}
+  .chat{background:var(--bg)}
+  .hdr{padding-inline:32px}
+  .feed{padding-inline:32px}
+  .strip{margin-inline:-32px;padding-inline:32px;scroll-padding-inline:32px}
+  .strip .v{flex-basis:170px}
+  .b{max-width:min(78%,560px)}
+  .b.big h1{font-size:84px}
+  .b.big h2{font-size:72px}
+  .reel{width:230px}
+  .dock-in{padding:0 20px}
+  .chips{padding-inline:12px}
+
+  .brand{display:flex;align-items:center;gap:12px;padding:0 10px 22px}
+  .brand .ava{background:#2c2c2a}
+  .brand span{white-space:normal}
+  .brand b{display:block;font:800 22px/1 var(--disp);letter-spacing:-.02em}
+  .brand span{display:block;font-size:14px;color:#b9b4aa;margin-top:3px}
+  .side h2{font:700 15px/1 var(--txt);color:#b9b4aa;padding:6px 10px 10px}
+  .side ul{list-style:none;display:grid;gap:2px}
+  .side a{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;padding:10px;border-radius:16px;text-decoration:none;transition:background-color .15s}
+  .side a:hover{background:#232321}
+  .side a.cur{background:#2c2c2a}
+  .side a .ava{width:48px;height:48px;background:#2c2c2a;overflow:hidden}
+  .side a .ava img{width:100%;height:100%;object-fit:cover}
+  .side a .ava img.lg{width:26px;height:26px;object-fit:contain}
+  .side a b{display:block;font:800 17px/1.2 var(--disp)}
+  .side a div{min-width:0}
+  .side a div span{display:block;font-size:14px;color:#b9b4aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .side a em{font-style:normal;font-size:13px;color:#b9b4aa;align-self:start;margin-top:4px}
+  .side a.cur em{color:var(--acc)}
+
+  .lang{margin:28px 10px 0;padding:18px;border-radius:16px;background:#232321;font-size:15px;color:#d8d4cb}
+  .lang nav{display:flex;gap:6px;margin-top:10px}
+  .lang a{display:inline-grid;place-items:center;min-width:44px;min-height:40px;border-radius:999px;text-decoration:none;font-weight:700;color:var(--bg)}
+  .lang a[aria-current]{background:var(--acc);color:var(--ink)}
+  .info .big-ava{width:112px;height:112px;border-radius:50%;background:var(--ink);display:grid;place-items:center;margin:0 auto}
+  .info .big-ava img{width:60px;height:60px}
+  .info h2{text-align:center;font:800 28px/1.1 var(--disp);letter-spacing:-.02em;margin-top:16px}
+  .info .st{text-align:center;color:var(--muted);font-size:15px;margin-top:4px}
+  .info .acts{display:grid;gap:8px;margin-top:22px}
+  .info .acts .act{margin:0}
+  .info h3{font:800 18px/1.2 var(--disp);margin:30px 0 12px}
+  .info dl{display:grid;gap:12px;font-size:15px}
+  .info dt{color:var(--muted);font-size:13px}
+  .info dd a{font-weight:700;text-decoration:none}
+  .info dd a:hover{text-decoration:underline}
+  .mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-radius:14px;overflow:hidden}
+  .mgrid a{display:block}
+  .mgrid img{width:100%;aspect-ratio:9/16;object-fit:cover;background:var(--tone);transition:opacity .15s}
+  .mgrid a:hover img{opacity:.8}
+  .info .socl{display:flex;flex-wrap:wrap;gap:4px 14px}
+  .info .socl a{font-weight:700;min-height:36px;display:inline-flex;align-items:center}
+}
+@media (min-width:1100px) and (max-width:1300px){
+  .app{grid-template-columns:280px minmax(0,1fr) 300px}
+}
+.ava img.hj,.side a .ava img.hj,.info .big-ava img.hj{width:100%!important;height:100%!important;border-radius:50%;object-fit:cover}
+</style>
+</head>
+<body>
+<a class="skip" href="#feed">Przejdź do rozmowy</a>
+<div class="app">
+
+<!-- ===== lewa kolumna: lista rozmów (komputer) ===== -->
+<aside class="side" aria-label="Rozmowy">
+  <div class="brand"><span class="ava"><img class="hj" src="../logo/hej_avatar.svg" alt="" width="44" height="44"></span><div><b>ZOVU</b><span>Agencja marketingu, Warszawa</span></div></div>
+  <h2>Rozmowy</h2>
+  <ul>
+    <li><a href="#start" data-go="start"><span class="ava"><img class="hj" src="../logo/hej_avatar.svg" alt=""></span><div><b>ZOVU</b><span>Marketing, który sprzedaje.</span></div><em>dziś</em></a></li>
+    <li><a href="#uslugi" data-go="uslugi"><span class="ava"><img src="../media/post_beegelato.webp" alt="" loading="lazy"></span><div><b>Usługi</b><span>Social media, reklama, rolki, strony</span></div><em>dziś</em></a></li>
+    <li><a href="#realizacje" data-go="realizacje"><span class="ava"><img src="../a/img/case-pickactive-480.webp" alt="" loading="lazy"></span><div><b>Realizacje</b><span>Fight Mode, New Orchard, PickActive</span></div><em>dziś</em></a></li>
+    <li><a href="#cennik" data-go="cennik"><span class="ava"><img class="hj" src="../logo/hej_avatar.svg" alt=""></span><div><b>Cennik</b><span>Rolki od 600 zł miesięcznie</span></div><em>dziś</em></a></li>
+    <li><a href="#zespol" data-go="zespol"><span class="ava"><img src="../a/img/zespol-mat-240.webp" alt="" loading="lazy"></span><div><b>Zespół</b><span>Mat, Zah i Alex dołączyli</span></div><em>dziś</em></a></li>
+    <li><a href="#faq" data-go="faq"><span class="ava"><img class="hj" src="../logo/hej_avatar.svg" alt=""></span><div><b>Pytania</b><span>Bez umowy na rok</span></div><em>dziś</em></a></li>
+    <li><a href="#kontakt" data-go="kontakt"><span class="ava"><img class="hj" src="../logo/hej_avatar.svg" alt=""></span><div><b>Kontakt</b><span>Odpowiemy w ciągu 24 godzin</span></div><em>dziś</em></a></li>
+  </ul>
+  <div class="lang"><p>Rozmawiamy po polsku, angielsku i rosyjsku.</p><nav aria-label="Język"><a href="./" aria-current="page">PL</a><a href="https://zovu.pl/en/">EN</a><a href="https://zovu.pl/ru/">RU</a></nav></div>
+</aside>
+
+<!-- ===== środek: rozmowa ===== -->
+<main class="chat">
+  <header class="hdr">
+    <span class="ava"><img class="hj" src="../logo/hej_avatar.svg" alt="" width="44" height="44"></span>
+    <div class="who"><b>ZOVU</b><span id="status">odpisujemy w ciągu 24 h</span></div>
+    <a class="hbtn" href="https://wa.me/48571795097?text=Cze%C5%9B%C4%87!%20Chc%C4%99%20darmow%C4%85%20pr%C3%B3bk%C4%99%20dla%20mojej%20firmy%3A%20" target="_blank" rel="noopener" aria-label="Otwórz WhatsApp">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19l1.2-3.6A7.5 7.5 0 1 1 9 18.4z"/><path d="M9.5 9.5c.3 1.8 1.7 3.4 3.6 4l1.2-1.1 1.8.9-.4 1.6c-3.2.2-6.8-3.1-7-6.3l1.6-.5.9 1.8z" fill="#111" stroke="none"/></svg>
+    </a>
+  </header>
+
+  <div class="feed" id="feed">
+
+  <!-- ---------- start ---------- -->
+  <section class="sec" id="start" aria-label="Powitanie">
+    <span class="sys" data-now>Dziś</span>
+    <div class="m z" data-now><div class="b big"><h1>Marketing, który sprzedaje.</h1></div></div>
+    <div class="m z" data-z><div class="b"><p>Cześć, tu ZOVU. Agencja marketingu z Warszawy: social media, reklama, rolki, strony i automatyzacje. Dla firm z całej Polski i z zagranicy.</p></div></div>
+    <div class="m z" data-z><div class="b reel"><div class="v" data-vid="../media/r1.mp4"><img src="../media/r1.webp" alt="Kadr z rolki ZOVU: Masz firmę, ale nie jesteś typem do kamery?" width="360" height="640" fetchpriority="high"><span class="pl"><svg viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z"/></svg></span></div><p class="cap">Rolka bez Twojej twarzy przed kamerą. Tak też się da.</p></div></div>
+    <div class="m z" data-z><div class="b"><p>Pierwsza próbka jest za darmo. Robimy ją w 48 godzin od rozmowy.</p><a class="act" href="https://wa.me/48571795097?text=Cze%C5%9B%C4%87!%20Chc%C4%99%20darmow%C4%85%20pr%C3%B3bk%C4%99%20dla%20mojej%20firmy%3A%20" target="_blank" rel="noopener">Poproś o darmową próbkę</a></div></div>
+    <span class="sys hint"><span class="ht">Przeciągnij naszą wiadomość w prawo, żeby na nią odpowiedzieć</span><span class="hd">Kliknij dwa razy naszą wiadomość, żeby na nią odpowiedzieć</span></span>
+  </section>
+
+  <!-- ---------- usługi ---------- -->
+  <section class="sec" id="uslugi">
+    <div class="m me"><h2 class="b">A co wy właściwie robicie?</h2></div>
+    <div class="m z" data-z><div class="b"><p>Cały marketing, jednym zespołem. Po kolei:</p></div></div>
+    <div class="m z" data-z><div class="b svc"><h3>Social media</h3><p>Instagram, Facebook, TikTok i YouTube: plan, posty, rolki, stories i odpowiedzi na wiadomości.</p></div></div>
+    <div class="m z" data-z><div class="b svc"><h3>Reklama Meta, Google i TikTok</h3><p>Ustawiamy kampanie, codziennie pilnujemy budżetu i wyników, co miesiąc dostajesz raport.</p></div></div>
+    <div class="m z" data-z><div class="b svc"><h3>Rolki i montaż</h3><p>Scenariusz, głos, montaż i napisy. Także z nagrań, które już masz w telefonie.</p></div></div>
+    <div class="m z" data-z><div class="b svc"><h3>Wideo i zdjęcia</h3><p>Nagrania i sesje u Ciebie w firmie, na wydarzeniu albo w plenerze.</p></div></div>
+    <div class="m z" data-z><div class="b svc"><h3>Strony www</h3><p>Strony firmowe, landing page i sklepy. Szybkie, czytelne i gotowe pod reklamę.</p></div></div>
+    <div class="m z" data-z><div class="b svc"><h3>Newslettery</h3><p>Kampanie mailowe i automatyczne serie, na przykład powitanie nowego klienta albo porzucony koszyk.</p></div></div>
+    <div class="m z" data-z><div class="b svc"><h3>Automatyzacje AI</h3><p>Autopilot postów, automatyczne odpowiedzi i raporty. Mniej ręcznej roboty po Twojej stronie.</p></div></div>
+    <div class="m z" data-z><div class="b"><p>Nie musisz szukać osobno montażysty, grafika, specjalisty od reklam i programisty.</p></div></div>
+    <div class="m me"><p class="b q">A nagrywać przyjedziecie?</p></div>
+    <div class="m z" data-z><div class="b"><p>Przyjedziemy. Na miejscu nagrywamy w Warszawie i na Śląsku, w innych miastach po ustaleniu. A jak wolisz bez ekipy, zrobimy rolki z tego, co masz w telefonie.</p></div></div>
+  </section>
+
+  <!-- ---------- realizacje ---------- -->
+  <section class="sec" id="realizacje">
+    <div class="m me"><h2 class="b">Pokażcie coś.</h2></div>
+    <div class="m z" data-z><div class="b"><p>Proszę bardzo. Rolki, które zrobiliśmy dla klientów i dla siebie:</p></div></div>
+    <div class="m z" data-z><div class="strip" data-allow-x aria-label="Rolki ZOVU, przewiń w bok">
+      <div class="v" data-vid="../media/r3.mp4"><img src="../media/r3.webp" alt="Rolka: barber przy pracy" loading="lazy" width="360" height="640"><span class="pl"><svg viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z"/></svg></span></div>
+      <div class="v" data-vid="../media/r5.mp4"><img src="../media/r5.webp" alt="Rolka dla Bee Gelato" loading="lazy" width="360" height="640"><span class="pl"><svg viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z"/></svg></span></div>
+      <div class="v" data-vid="../media/r7.mp4"><img src="../media/r7.webp" alt="Rolka o montażu i marketingu" loading="lazy" width="360" height="640"><span class="pl"><svg viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z"/></svg></span></div>
+      <div class="v" data-vid="../media/r9.mp4"><img src="../media/r9.webp" alt="Rolka z grafiką 3D o marketingu" loading="lazy" width="360" height="640"><span class="pl"><svg viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z"/></svg></span></div>
+      <div class="v" data-vid="../media/r2.mp4"><img src="../media/r2.webp" alt="Rolka dla Green Project" loading="lazy" width="360" height="640"><span class="pl"><svg viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z"/></svg></span></div>
+      <div class="v" data-vid="../media/r8.mp4"><img src="../media/r8.webp" alt="Rolka o zielonej energii" loading="lazy" width="360" height="640"><span class="pl"><svg viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z"/></svg></span></div>
+      <div class="v" data-vid="../media/r4.mp4"><img src="../media/r4.webp" alt="Rolka o dofinansowaniu" loading="lazy" width="360" height="640"><span class="pl"><svg viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z"/></svg></span></div>
+    </div></div>
+    <div class="m z" data-z data-rec><div class="b voice">
+      <div class="vrow">
+        <button class="vplay" type="button" aria-label="Odtwórz wiadomość głosową, pokaże się tekst" aria-expanded="false"><svg viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z"/></svg></button>
+        <div class="wave" aria-hidden="true"></div>
+        <span class="dur">0:24</span>
+      </div>
+      <p class="trans" hidden>Krótko o Fight Mode. Promowaliśmy dwie gale walk na gołe pięści: strona z transmisją PPV, rolki z zawodnikami, spot na ekrany LED w hali, reklama i social media. Strona miała ponad 100 000 odwiedzin i ani jednej awarii.</p>
+      <p class="vnote">Bez dźwięku: po kliknięciu pokaże się tekst.</p>
+      <span class="recl" aria-hidden="true"></span>
+    </div></div>
+    <div class="m z" data-z><a class="b fwd" href="https://fightmode.tv" target="_blank" rel="noopener">
+      <span class="fh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l7 7-7 7"/><path d="M21 12H9a6 6 0 0 0-6 6v1"/></svg>Przekazano</span>
+      <img src="../a/img/case-fightmode-800.webp" alt="Fight Mode: strona gali" loading="lazy" width="800" height="533">
+      <h3>Fight Mode</h3><p class="kat">Gale walk na gołe pięści, transmisje PPV</p>
+      <p class="op">Strona, rolki, reklama, social media.</p>
+      <p class="res">Ponad 100 000 odwiedzin strony bez jednej awarii</p>
+    </a></div>
+    <div class="m z" data-z><a class="b fwd" href="https://neworchard.com" target="_blank" rel="noopener">
+      <span class="fh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l7 7-7 7"/><path d="M21 12H9a6 6 0 0 0-6 6v1"/></svg>Przekazano</span>
+      <img src="../a/img/case-neworchard-800.webp" alt="New Orchard: wegańskie buty" loading="lazy" width="800" height="533">
+      <h3>New Orchard</h3><p class="kat">Wegańskie buty, Zurych</p>
+      <p class="op">Prowadzimy Instagram, Facebook i Pinterest marki, reklamy Meta i newslettery po angielsku i niemiecku. Klienci w Szwajcarii i całej Europie.</p>
+    </a></div>
+    <div class="m z" data-z><a class="b fwd" href="https://pickactive.pl" target="_blank" rel="noopener">
+      <span class="fh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l7 7-7 7"/><path d="M21 12H9a6 6 0 0 0-6 6v1"/></svg>Przekazano</span>
+      <img src="../a/img/case-pickactive-800.webp" alt="PickActive: klub i fundacja pickleballa" loading="lazy" width="800" height="533">
+      <h3>PickActive</h3><p class="kat">Klub i fundacja pickleballa</p>
+      <p class="op">Rolki promujące program pickleballa dla dzieci, strona fundacji, posty i grafiki na wydarzenia klubu.</p>
+      <p class="res">210 tys. wyświetleń rolki</p>
+    </a></div>
+    <div class="m z" data-z><div class="b links"><p class="cap">I strony, które zbudowaliśmy:</p><ul>
+      <li><a href="https://dzmzah.github.io/magshaurma/" target="_blank" rel="noopener"><img src="../a/img/www-shaurma-400.webp" alt="" loading="lazy" width="400" height="250"><div><b>MAG SHAURMA</b><span>Restauracja, zamówienia online</span></div></a></li>
+      <li><a href="https://dzmzah.github.io/maya-gold/" target="_blank" rel="noopener"><img src="../a/img/www-maya-400.webp" alt="" loading="lazy" width="400" height="250"><div><b>MAYA GOLD</b><span>Biżuteria, katalog</span></div></a></li>
+      <li><a href="https://beegelato.sk" target="_blank" rel="noopener"><img src="../a/img/www-beegelato-400.webp" alt="" loading="lazy" width="400" height="250"><div><b>Bee Gelato</b><span>Lody rzemieślnicze, B2B</span></div></a></li>
+      <li><a href="https://inca1122.github.io/gucio_bar/" target="_blank" rel="noopener"><img src="../a/img/www-gucio-400.webp" alt="" loading="lazy" width="400" height="250"><div><b>Bar Gucio</b><span>Bar z domową kuchnią</span></div></a></li>
+      <li><a href="https://inca1122.github.io/jewelry-katowice/" target="_blank" rel="noopener"><img src="../a/img/www-jewelry-400.webp" alt="" loading="lazy" width="400" height="250"><div><b>Keta Gold</b><span>Jubiler, łańcuchy</span></div></a></li>
+      <li><a href="https://energiabiznesu.pl/" target="_blank" rel="noopener"><img src="../a/img/www-energia-400.webp" alt="" loading="lazy" width="400" height="250"><div><b>Energia dla Biznesu</b><span>Doradztwo energetyczne</span></div></a></li>
+    </ul></div></div>
+    <div class="m z" data-z><div class="b album"><div class="g">
+      <img src="../media/post_beegelato.webp" alt="Post dla Bee Gelato" loading="lazy" width="640" height="794">
+      <img src="../media/post_greenproject.webp" alt="Plakat Green Project Lab" loading="lazy" width="640" height="800">
+      <img src="../media/post_pickactive.webp" alt="Post dla PickActive" loading="lazy" width="640" height="794">
+      <img src="../media/post_wymiana.webp" alt="Plakat wymiany młodzieżowej Eco Adventures" loading="lazy" width="640" height="800">
+    </div><p class="cap">Posty i grafiki też robimy.</p></div></div>
+  </section>
+
+  <!-- ---------- cennik ---------- -->
+  <section class="sec" id="cennik">
+    <div class="m me"><h2 class="b">Ile to kosztuje?</h2></div>
+    <div class="m z" data-z><div class="b"><p>Konkretnie. Rolki to nasz najprostszy pakiet na start, płatny co miesiąc:</p></div></div>
+    <div class="m z" data-z><div class="b price"><h3>Start</h3><p class="amt">600 zł<small>/ mies.</small></p>
+      <ul><li>12 rolek w miesiącu</li><li>Publikacja na Instagramie i Facebooku</li><li>Scenariusz, głos i montaż po naszej stronie</li></ul>
+      <a class="act ink" href="https://wa.me/48571795097?text=Cze%C5%9B%C4%87!%20Interesuje%20mnie%20pakiet%20Start%20(600%20z%C5%82%2Fmies.)." target="_blank" rel="noopener">Chcę Start</a></div></div>
+    <div class="m z" data-z><div class="b price dark"><span class="quote"><b>ZOVU</b>Najczęściej wybierany</span><h3>Standard</h3><p class="amt">1000 zł<small>/ mies.</small></p>
+      <ul><li>Rolka w każdy dzień roboczy</li><li>Instagram, Facebook, TikTok i YouTube</li><li>Raport co miesiąc</li></ul>
+      <a class="act" href="https://wa.me/48571795097?text=Cze%C5%9B%C4%87!%20Interesuje%20mnie%20pakiet%20Standard%20(1000%20z%C5%82%2Fmies.)." target="_blank" rel="noopener">Chcę Standard</a>
+      <span class="react" aria-label="Reakcja: to jest hit"><img src="../logo/st/hit.svg" alt="" width="22" height="22" style="width:22px;height:22px"></span></div></div>
+    <div class="m z" data-z><div class="b price"><h3>Premium</h3><p class="amt">1500 zł<small>/ mies.</small></p>
+      <ul><li>Wszystko ze Standard</li><li>Rolka codziennie, także w weekend</li><li>Dzień zdjęciowy u Ciebie raz w miesiącu</li></ul>
+      <a class="act ink" href="https://wa.me/48571795097?text=Cze%C5%9B%C4%87!%20Interesuje%20mnie%20pakiet%20Premium%20(1500%20z%C5%82%2Fmies.)." target="_blank" rel="noopener">Chcę Premium</a></div></div>
+    <div class="m z" data-z><div class="b"><p><strong>Pełny marketing</strong>: social media, reklama, treści i strona. Wyceniamy indywidualnie po krótkiej rozmowie.</p><a class="act ink" href="https://wa.me/48571795097?text=Cze%C5%9B%C4%87!%20Chc%C4%99%20wycen%C4%99%20marketingu%20dla%20mojej%20firmy%3A%20" target="_blank" rel="noopener">Zapytaj o wycenę</a></div></div>
+    <div class="m z" data-z><div class="b"><p>Jest też <a class="lnk" href="https://zovu.pl/autopilot/">autopilot treści od 399 zł</a> za pierwszy miesiąc, uruchamiany w 24 godziny. Agencjom robimy <a class="lnk" href="https://zovu.pl/dla-agencji/">montaż na zlecenie</a>.</p></div></div>
+    <div class="m me"><p class="b q">A umowa na rok?</p></div>
+    <div class="m z" data-z><div class="b"><p>Nie ma. Umowa jest miesięczna i kończysz ją, kiedy chcesz. Pierwsza rolka za darmo.</p></div></div>
+  </section>
+
+  <!-- ---------- zespół ---------- -->
+  <section class="sec" id="zespol">
+    <div class="m me"><h2 class="b">Kto to robi?</h2></div>
+    <span class="sys">Mat, Zah i Alex dołączyli do czatu</span>
+    <div class="m z" data-z><div class="b person"><img src="../a/img/zespol-mat-240.webp" alt="Mat" loading="lazy" width="240" height="240"><div><h3>Mat</h3><p class="rola">CEO, strategia i reklama</p><p>Prowadzę kampanie Meta, Google i YouTube oraz kontakt z klientami.</p><a class="lnk" href="https://www.instagram.com/matodmarketingu/" target="_blank" rel="noopener">@matodmarketingu</a></div></div></div>
+    <div class="m z" data-z><div class="b person"><img src="../a/img/zespol-zah-240.webp" alt="Zah" loading="lazy" width="240" height="240"><div><h3>Zah</h3><p class="rola">Strony, automatyzacje, montaż</p><p>Buduję strony, autopilota treści i automatyzacje. Montuję rolki.</p><a class="lnk" href="https://www.instagram.com/zahcreator/" target="_blank" rel="noopener">@zahcreator</a></div></div></div>
+    <div class="m z" data-z><div class="b person"><img src="../a/img/zespol-alex-240.webp" alt="Alex" loading="lazy" width="240" height="240"><div><h3>Alex</h3><p class="rola">Wideo i reklama</p><p>Montażysta i specjalista od reklam. Łączę produkcję wideo z kampaniami.</p><a class="lnk" href="https://www.instagram.com/dmitriev.creative/" target="_blank" rel="noopener">@dmitriev.creative</a></div></div></div>
+    <div class="m z" data-z><div class="b"><p>Piszesz bezpośrednio do tego, kto robi Twój projekt. Po polsku, angielsku albo rosyjsku.</p></div></div>
+  </section>
+
+  <!-- ---------- pytania ---------- -->
+  <section class="sec" id="faq">
+    <div class="m me"><h2 class="b">Mam jeszcze pytania.</h2></div>
+    <div class="m z" data-z><div class="b"><p>Pytaj śmiało.</p></div></div>
+    <div class="m me"><h3 class="b q">Muszę pokazywać twarz?</h3></div>
+    <div class="m z" data-z><div class="b"><p>Nie. Robimy rolki z grafik, zdjęć i materiałów, które już masz, albo z nagrań z telefonu.</p></div></div>
+    <div class="m me"><h3 class="b q">Ile trwa start?</h3></div>
+    <div class="m z" data-z><div class="b"><p>Darmowa próbka w 48 godzin od rozmowy. Autopilot treści w 24 godziny. Reklamę i prowadzenie profili zaczynamy po ustaleniu planu.</p></div></div>
+    <div class="m me"><h3 class="b q">Gdzie działacie?</h3></div>
+    <div class="m z" data-z><div class="b"><p>Jesteśmy w Warszawie, pracujemy z firmami z całej Polski. Mamy też klientów za granicą, na przykład markę New Orchard z Zurychu. Większość pracy robimy zdalnie.</p></div></div>
+    <div class="m me"><h3 class="b q">Jak to wygląda na co dzień?</h3></div>
+    <div class="m z" data-z><div class="b"><p>My piszemy, montujemy i publikujemy, Ty akceptujesz. Kontakt na WhatsAppie, co miesiąc raport z wynikami. Pliki źródłowe zostają u Ciebie.</p></div></div>
+  </section>
+
+  <!-- ---------- kontakt ---------- -->
+  <section class="sec" id="kontakt">
+    <div class="m z" data-z><div class="b big"><h2>Napisz, co sprzedajesz.</h2></div></div>
+    <div class="m z" data-z><div class="b"><p>Odpowiemy w ciągu 24 godzin i zaproponujemy darmową próbkę dla Twojej firmy.</p></div></div>
+    <div class="m z" data-z><div class="b card">
+      <a class="row" href="https://wa.me/48571795097?text=Cze%C5%9B%C4%87!%20Chc%C4%99%20darmow%C4%85%20pr%C3%B3bk%C4%99%20dla%20mojej%20firmy%3A%20" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19l1.2-3.6A7.5 7.5 0 1 1 9 18.4z"/></svg></span><div><span>WhatsApp</span><b>+48 571 795 097</b></div></a>
+      <a class="row" href="mailto:zovu.pl@gmail.com"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><div><span>E-mail</span><b>zovu.pl@gmail.com</b></div></a>
+      <div class="soc"><a href="https://www.instagram.com/zovu.pl/" target="_blank" rel="noopener">Instagram</a><a href="https://www.facebook.com/zovupl" target="_blank" rel="noopener">Facebook</a><a href="https://www.tiktok.com/@zovu.pl" target="_blank" rel="noopener">TikTok</a><a href="https://www.youtube.com/@ZOVUPL" target="_blank" rel="noopener">YouTube</a><a href="https://t.me/matonlyone" target="_blank" rel="noopener">Telegram</a></div>
+      <a class="act" href="https://wa.me/48571795097?text=Cze%C5%9B%C4%87!%20Chc%C4%99%20darmow%C4%85%20pr%C3%B3bk%C4%99%20dla%20mojej%20firmy%3A%20" target="_blank" rel="noopener">Otwórz WhatsApp</a>
+    </div></div>
+    <div id="sent"></div>
+    <footer class="foot"><p>© 2026 ZOVU. Agencja marketingu, Warszawa.</p>
+      <nav aria-label="Stopka"><a href="https://zovu.pl/autopilot/">Autopilot</a><a href="https://zovu.pl/dla-agencji/">Dla agencji</a><a href="https://zovu.pl/privacypolicy/">Polityka prywatności</a><a href="https://zovu.pl/terms/">Regulamin</a></nav></footer>
+  </section>
+  <div id="tail" aria-hidden="true"></div>
+  </div>
+
+  <!-- ---------- dok ---------- -->
+  <div class="dock"><div class="dock-in">
+    <div class="rq" id="rq" hidden><div><b>Odpowiadasz ZOVU</b><p id="rqt"></p></div><button type="button" id="rqx" aria-label="Anuluj odpowiedź"><svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <nav class="chips" id="chips" aria-label="Szybkie odpowiedzi" data-allow-x>
+      <a href="#kontakt" data-go="kontakt" class="hot">Chcę próbkę</a>
+      <a href="#uslugi" data-go="uslugi">Co robicie?</a>
+      <a href="#realizacje" data-go="realizacje">Pokażcie coś</a>
+      <a href="#cennik" data-go="cennik">Ile to kosztuje?</a>
+      <a href="#zespol" data-go="zespol">Kto to robi?</a>
+      <a href="#faq" data-go="faq">Mam pytania</a>
+    </nav>
+    <form class="send" id="send" action="https://wa.me/48571795097" method="get" target="_blank">
+      <label class="vh" for="msg">Twoja wiadomość do ZOVU</label>
+      <input id="msg" name="text" placeholder="Napisz, co sprzedajesz…" autocomplete="off" enterkeyhint="send">
+      <button type="submit" aria-label="Wyślij na WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/></svg></button>
+    </form>
+  </div></div>
+</main>
+
+<!-- ===== prawa kolumna: informacje (komputer) ===== -->
+<aside class="info" aria-label="Informacje o ZOVU">
+  <div class="big-ava"><img class="hj" src="../logo/hej_avatar.svg" alt="" width="112" height="112"></div>
+  <h2>ZOVU</h2>
+  <p class="st">Agencja marketingu, Warszawa<br>odpisujemy w ciągu 24 h</p>
+  <div class="acts">
+    <a class="act" href="https://wa.me/48571795097?text=Cze%C5%9B%C4%87!%20Chc%C4%99%20darmow%C4%85%20pr%C3%B3bk%C4%99%20dla%20mojej%20firmy%3A%20" target="_blank" rel="noopener">Poproś o darmową próbkę</a>
+    <a class="act ink" href="mailto:zovu.pl@gmail.com">Napisz e-mail</a>
+  </div>
+  <h3>Multimedia</h3>
+  <div class="mgrid">
+    <a href="#realizacje" data-go="realizacje"><img src="../media/r3.webp" alt="Rolka: barber" loading="lazy"></a>
+    <a href="#realizacje" data-go="realizacje"><img src="../media/r5.webp" alt="Rolka: Bee Gelato" loading="lazy"></a>
+    <a href="#realizacje" data-go="realizacje"><img src="../media/r9.webp" alt="Rolka: marketing 3D" loading="lazy"></a>
+    <a href="#realizacje" data-go="realizacje"><img src="../media/r7.webp" alt="Rolka: montaż" loading="lazy"></a>
+    <a href="#realizacje" data-go="realizacje"><img src="../media/r2.webp" alt="Rolka: Green Project" loading="lazy"></a>
+    <a href="#realizacje" data-go="realizacje"><img src="../media/r8.webp" alt="Rolka: energia" loading="lazy"></a>
+  </div>
+  <h3>Kontakt</h3>
+  <dl>
+    <div><dt>WhatsApp</dt><dd><a href="https://wa.me/48571795097" target="_blank" rel="noopener">+48 571 795 097</a></dd></div>
+    <div><dt>E-mail</dt><dd><a href="mailto:zovu.pl@gmail.com">zovu.pl@gmail.com</a></dd></div>
+    <div><dt>Języki</dt><dd>polski, angielski, rosyjski</dd></div>
+    <div><dt>Nagrania na miejscu</dt><dd>Warszawa i Śląsk, inne miasta po ustaleniu</dd></div>
+  </dl>
+  <h3>Profile</h3>
+  <div class="socl"><a href="https://www.instagram.com/zovu.pl/" target="_blank" rel="noopener">Instagram</a><a href="https://www.facebook.com/zovupl" target="_blank" rel="noopener">Facebook</a><a href="https://www.tiktok.com/@zovu.pl" target="_blank" rel="noopener">TikTok</a><a href="https://www.youtube.com/@ZOVUPL" target="_blank" rel="noopener">YouTube</a></div>
+</aside>
+</div>
+
+<script>
+(function(){
+  var D=document, R=D.documentElement;
+  var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var status=D.getElementById('status'), idle='odpisujemy w ciągu 24 h';
+  var WA='https://wa.me/48571795097?text=';
+
+  /* ---------- fala głosówki ---------- */
+  var wave=D.querySelector('.wave');
+  if(wave){var s=7,h='';for(var i=0;i<38;i++){s=(s*9301+49297)%233280;var r=s/233280;var e=Math.sin(i/38*Math.PI);h+='<i style="height:'+Math.round(18+e*60*r+12*r)+'%"></i>';}wave.innerHTML=h;}
+
+  /* ---------- rozmowa pisze się sama, w tempie czytania ---------- */
+  var all=[].slice.call(D.querySelectorAll('.m[data-z]'));
+  all.forEach(function(m){m.insertAdjacentHTML('beforeend','<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>');var rl=m.querySelector('.recl');if(rl)rl.innerHTML='<i></i>nagrywa…';});
+  var items=[].slice.call(D.querySelectorAll('.sec>.m,.sec>.sys,.sec>.foot'));
+  var dock=D.querySelector('.dock');
+  var cursor=0, busy=false, gen=0, live=!still&&!!window.requestAnimationFrame;
+  function setStatus(t,on){status.textContent=t;status.classList.toggle('live',!!on);}
+  function show(el,anim){el.classList.remove('wait','typing','rec');el.dataset.done=1;if(anim&&!still)el.classList.add('pop');}
+  function room(){return innerHeight-(dock?dock.offsetHeight:0)-6;}
+  function nearEnd(){return innerHeight+scrollY>R.scrollHeight-60;}
+  function step(){
+    if(!live||busy)return;
+    while(cursor<items.length&&items[cursor].dataset.done)cursor++;
+    if(cursor>=items.length){setStatus(idle);D.getElementById('tail').classList.add('end');return;}
+    var prev=items[cursor-1];
+    if(prev&&prev.getBoundingClientRect().bottom>room()){setStatus(idle);return;} // czeka, aż przewiniesz
+    var el=items[cursor], hurry=cursor>3&&(!prev||prev.getBoundingClientRect().bottom<room()*.55), t;
+    busy=true;
+    if(el.hasAttribute('data-z')){
+      var rec=el.hasAttribute('data-rec');
+      var len=(el.textContent||'').trim().length;
+      t=hurry?260:Math.max(480,Math.min(1000,len*7));
+      if(rec)t=hurry?700:1700;
+      el.classList.remove('wait');el.classList.add(rec?'rec':'typing');
+      setStatus(rec?'nagrywa wiadomość głosową…':'pisze…',true);
+    }else{
+      t=el.classList.contains('me')?(hurry?150:420):120;
+    }
+    var g=gen;setTimeout(function(){if(g!==gen)return;show(el,true);cursor++;busy=false;setTimeout(step,hurry?60:180);},t);
+  }
+  if(live){
+    R.classList.add('js');
+    items.forEach(function(el){if(!el.hasAttribute('data-now'))el.classList.add('wait');else el.dataset.done=1;});
+    addEventListener('scroll',step,{passive:true});addEventListener('resize',step);
+    setTimeout(step,350);
+  }
+
+  /* ---------- przejścia: szybkie odpowiedzi i lista rozmów ---------- */
+  function jump(id,ev){
+    var sec=D.getElementById(id); if(!sec)return;
+    if(ev)ev.preventDefault();
+    var first=sec.querySelector('.m,.sys');
+    // wszystko do pytania tej sekcji pokaż od razu
+    items.forEach(function(el,i){if(el===first||(el.compareDocumentPosition(sec)&Node.DOCUMENT_POSITION_FOLLOWING)){if(!el.dataset.done)show(el,el===first);}});
+    gen++;cursor=0;busy=false;items.forEach(function(el){if(!el.dataset.done&&(el.classList.contains('typing')||el.classList.contains('rec'))){el.classList.remove('typing','rec');el.classList.add('wait');}});
+    sec.scrollIntoView({behavior:still?'auto':'smooth',block:'start'});
+    var me=sec.querySelector('.m.me .b');
+    if(me&&!still){me.classList.remove('flash');void me.offsetWidth;me.classList.add('flash');}
+    history.replaceState(null,'','#'+id);
+    setTimeout(step,500);
+  }
+  [].forEach.call(D.querySelectorAll('[data-go]'),function(a){a.addEventListener('click',function(e){jump(a.dataset.go,e);});});
+
+  /* ---------- aktywna sekcja ---------- */
+  var chips=D.getElementById('chips');
+  var secs=[].slice.call(D.querySelectorAll('.sec'));
+  function mark(id){
+    [].forEach.call(D.querySelectorAll('[data-go]'),function(a){a.classList.toggle('cur',a.dataset.go===id&&!a.classList.contains('hot'));});
+    var c=chips.querySelector('[data-go="'+id+'"]');
+    if(c&&chips.scrollWidth>chips.clientWidth){var x=chips.scrollLeft+c.getBoundingClientRect().left-chips.getBoundingClientRect().left-12;chips.scrollTo({left:x,behavior:still?'auto':'smooth'});}
+  }
+  var cur=null;
+  addEventListener('scroll',function(){
+    var y=innerHeight*.4, id='start';
+    secs.forEach(function(s){if(s.getBoundingClientRect().top<y)id=s.id;});
+    if(id!==cur){cur=id;mark(id);}
+  },{passive:true});
+
+  /* ---------- wideo: tylko widoczne, maks. 2 ---------- */
+  var vids=[].slice.call(D.querySelectorAll('[data-vid]'));
+  var vis=new Map();
+  function load(v){var el=v.querySelector('video');if(el)return el;var img=v.querySelector('img');el=D.createElement('video');el.muted=true;el.loop=true;el.playsInline=true;el.setAttribute('playsinline','');el.setAttribute('aria-hidden','true');el.preload='none';el.poster=img.getAttribute('src');el.src=v.dataset.vid;img.replaceWith(el);v.insertBefore(el,v.firstChild);return el;}
+  function stop(v){var el=v.querySelector('video');if(el&&!el.paused)el.pause();v.classList.remove('on');}
+  function start(v){var el=load(v);var p=el.play();v.classList.add('on');if(p&&p.catch)p.catch(function(){v.classList.remove('on');});}
+  function pick(){
+    var list=[];vis.forEach(function(r,v){if(r>=.6)list.push([r,v]);});
+    list.sort(function(a,b){return b[0]-a[0];});
+    var keep=list.slice(0,2).map(function(x){return x[1];});
+    vids.forEach(function(v){if(keep.indexOf(v)<0)stop(v);});
+    if(!still)keep.forEach(start);
+  }
+  if('IntersectionObserver' in window){
+    var vio=new IntersectionObserver(function(es){es.forEach(function(e){vis.set(e.target,e.intersectionRatio);});pick();},{threshold:[0,.3,.6,.9]});
+    vids.forEach(function(v){vio.observe(v);});
+  }
+  // przy ruchu ograniczonym: dotknięcie włącza i wyłącza
+  vids.forEach(function(v){v.addEventListener('click',function(){var el=v.querySelector('video');if(el&&!el.paused){stop(v);}else{vids.forEach(function(o){if(o!==v)stop(o);});start(v);}});});
+
+  /* ---------- wiadomość głosowa ---------- */
+  var vb=D.querySelector('.vplay');
+  if(vb){
+    var bars=[].slice.call(wave.children), tr=D.querySelector('.trans'), full=tr.textContent, dur=D.querySelector('.dur'), playing=false;
+    vb.addEventListener('click',function(){
+      if(playing)return; playing=true;
+      vb.setAttribute('aria-expanded','true');
+      tr.hidden=false;
+      if(still){bars.forEach(function(b){b.classList.add('p');});playing=false;return;}
+      var words=full.split(' '), T=Math.max(2600,words.length*95), t0=performance.now();
+      tr.textContent='';
+      (function f(now){
+        var p=Math.min(1,(now-t0)/T);
+        var n=Math.round(p*bars.length);bars.forEach(function(b,i){b.classList.toggle('p',i<n);});
+        tr.textContent=words.slice(0,Math.ceil(p*words.length)).join(' ');
+        var s=Math.round(24*p);dur.textContent='0:'+(s<10?'0':'')+s;
+        if(p<1)requestAnimationFrame(f);else{playing=false;dur.textContent='0:24';tr.textContent=full;}
+      })(t0);
+    });
+  }
+
+  /* ---------- przeciągnij w prawo = odpowiedz ---------- */
+  var rq=D.getElementById('rq'), rqt=D.getElementById('rqt'), quote='';
+  function setReply(txt){quote=txt.replace(/\s+/g,' ').trim().slice(0,90);rqt.textContent=quote;rq.hidden=false;D.getElementById('msg').focus({preventScroll:true});}
+  D.getElementById('rqx').addEventListener('click',function(){quote='';rq.hidden=true;});
+  all.forEach(function(m){
+    var b=m.firstElementChild; if(!b)return;
+    var ic=D.createElement('span');ic.className='swipe-ic';ic.setAttribute('aria-hidden','true');
+    ic.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5L3 12l7 7"/><path d="M3 12h12a6 6 0 0 1 6 6v1"/></svg>';
+    m.insertBefore(ic,b);
+    var x0=0,y0=0,dx=0,on=false,lock=null;
+    b.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse')return;x0=e.clientX;y0=e.clientY;dx=0;on=true;lock=null;});
+    b.addEventListener('pointermove',function(e){
+      if(!on)return; var X=e.clientX-x0, Y=e.clientY-y0;
+      if(lock===null&&(Math.abs(X)>8||Math.abs(Y)>8))lock=Math.abs(X)>Math.abs(Y)&&X>0;
+      if(!lock)return;
+      dx=Math.max(0,Math.min(90,X*.7));b.classList.add('drag');b.style.transform='translateX('+dx+'px)';
+      ic.style.opacity=Math.min(1,dx/56);ic.style.transform='scale('+(dx>56?1.1:.6+dx/140)+')';
+    });
+    function end(){if(!on)return;on=false;b.classList.remove('drag');b.style.transform='';ic.style.opacity='';ic.style.transform='';
+      if(lock&&dx>56){setReply(b.innerText);if(navigator.vibrate)navigator.vibrate(10);}}
+    b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
+    b.addEventListener('dblclick',function(e){if(e.target.closest('a,button'))return;setReply(b.innerText);});
+  });
+
+  /* ---------- wyślij = WhatsApp ---------- */
+  D.getElementById('send').addEventListener('submit',function(e){
+    e.preventDefault();
+    var inp=D.getElementById('msg'), v=inp.value.trim();
+    var txt='Cześć! '+(quote?'(Odpowiedź na: „'+quote+'”) ':'')+(v||'Chcę darmową próbkę dla mojej firmy: ');
+    var box=D.getElementById('sent');
+    if(v){box.insertAdjacentHTML('beforeend','<div class="m me pop"><p class="b q"></p></div><span class="sys">Otwieramy WhatsApp z Twoją wiadomością</span>');box.querySelector('.m:last-of-type .b').textContent=v;}
+    window.open(WA+encodeURIComponent(txt),'_blank','noopener');
+    inp.value='';quote='';rq.hidden=true;
+  });
+})();
+</script>
+</body>
+</html>

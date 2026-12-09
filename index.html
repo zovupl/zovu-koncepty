@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZOVU — 6 konceptów nowej strony</title>
+<link rel="icon" href="logo/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="logo/favicon_32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="logo/favicon_180.png">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{--bg:#F6F4EF;--ink:#111;--acc:#FF4A1C;--muted:#6B675F;--line:rgba(17,17,17,.12)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0}
+.top img{height:44px;width:auto}
+.top span{font-size:13px;color:var(--muted);text-align:right}
+h1{font:800 clamp(34px,6vw,68px)/.98 'Inter Tight',system-ui,sans-serif;letter-spacing:-.035em;margin:18px 0 12px}
+h1 em{font:italic 400 1.04em 'Instrument Serif',Georgia,serif;letter-spacing:-.01em;color:var(--acc)}
+.lead{max-width:640px;color:var(--muted);font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin:34px 0 56px}
+.card{background:#fff;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(17,17,17,.06)}
+.shot{display:block;background:#E8E3D8;aspect-ratio:390/600;overflow:hidden;position:relative}
+.shot img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;transition:transform .5s}
+.card:hover .shot img{transform:scale(1.025)}
+.nr{position:absolute;left:12px;top:12px;background:var(--ink);color:var(--bg);font:800 13px/1 'Inter Tight',sans-serif;padding:7px 10px;border-radius:99px}
+.body{padding:18px 18px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h2{font:800 24px/1.05 'Inter Tight',sans-serif;letter-spacing:-.02em}
+.body p{color:var(--muted);font-size:15px;flex:1}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:99px;border:1.5px solid var(--ink);font:600 15px/1 Inter,sans-serif;text-decoration:none;background:none;cursor:pointer;color:var(--ink)}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#111}
+.btn.on{background:var(--ink);color:var(--bg)}
+.cmp{display:none}
+.foot{padding:26px 0 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);display:flex;gap:12px;align-items:center}
+.foot img{width:42px;height:42px}
+@media (max-width:980px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:640px){.grid{grid-template-columns:1fr;gap:18px}.shot{aspect-ratio:390/460}.top img{height:38px}.top span{display:none}.btn.cmpbtn{display:none}}
+@media (min-width:900px){
+ .cmp{display:block;margin:0 0 40px}
+ .cmp header{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:14px 0;position:sticky;top:0;background:var(--bg);z-index:5;border-top:1px solid var(--line)}
+ .cmp header b{font:800 22px/1 'Inter Tight',sans-serif;margin-right:auto}
+ .grp{display:flex;gap:6px}
+ .grp .btn{min-height:36px;padding:0 14px;font-size:14px}
+ .row{display:flex;gap:14px;padding:6px 0 18px;justify-content:center}
+ .col{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}
+ .col h3{margin:6px 0 8px;font:700 15px/1 'Inter Tight',sans-serif;display:flex;gap:10px;align-items:center}
+ .col h3 a{color:var(--acc);font:400 13px/1 Inter,sans-serif}
+ .box{position:relative;overflow:hidden;width:100%;border-radius:12px;background:#fff;box-shadow:0 0 0 1px var(--line)}
+ .box iframe{border:0;position:absolute;top:0;left:0;transform-origin:0 0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top"><img src="logo/hej_logo_poziome_kolor.svg" alt="ZOVU" width="109" height="44"><span>Szkic wewnętrzny · grudzień 2026<br>nowy znak „Hej, Ty!” na każdej wersji</span></div>
+ <h1>ZOVU — 6 konceptów<br><em>nowej strony</em></h1>
+ <p class="lead">Każdy koncept to ta sama treść (rolki, realizacje, cennik, zespół), ale inny pomysł na formę. Otwórz na telefonie i na komputerze, wybierz, co idzie dalej.</p>
+
+ <div class="grid" id="grid"></div>
+
+ <section class="cmp" id="cmp">
+  <header><b>Porównanie obok siebie</b>
+   <span class="grp"><button class="btn" data-set="a">1–3</button><button class="btn" data-set="b">4–6</button><button class="btn" data-set="all">wszystkie</button></span>
+   <span class="grp"><button class="btn" id="bd">Komputer</button><button class="btn on" id="bm">Telefon</button></span>
+  </header>
+  <div id="rows"></div>
+ </section>
+
+ <div class="foot"><img src="logo/hej_avatar.svg" alt="">ZOVU · zawołaj nas. Strona robocza, nie jest indeksowana.</div>
+</div>
+<script>
+const K=[
+ ['k1/','Montażownia','Strona jak timeline w programie do montażu: ścieżki z klipami, timecode i monitor z naszą rolką na starcie.'],
+ ['k2/','Wydanie','Strona jak magazyn: wielki tytuł ZOVU, realizacje podane jak artykuły, zespół jako redakcja.'],
+ ['k3/','Obiektyw','Kółko obiektywu prowadzi po stronie, a w tle płynie ściana wszystkiego, co od nas wychodzi.'],
+ ['k4/','Feed','Strona jak stories i feed z Instagrama: przewijasz kanały, double tap rzuca naklejkę-reakcję.'],
+ ['k5/','Kinetic','Ruchoma typografia i stół z realizacjami: kartki można przesuwać i rzucać, oferta w kartach tak/nie.'],
+ ['k6/','Czat','Cała strona to rozmowa na czacie: rolki, głosówki i cennik przychodzą jako wiadomości.']
+];
+const grid=document.getElementById('grid');
+K.forEach(([u,t,d],i)=>grid.insertAdjacentHTML('beforeend',
+ `<article class="card"><a class="shot" href="${u}"><img src="prev/k${i+1}.jpg" alt="Podgląd: K${i+1} ${t}" loading="${i<3?'eager':'lazy'}"><span class="nr">K${i+1}</span></a>
+  <div class="body"><h2>K${i+1} ${t}</h2><p>${d}</p>
+  <div class="btns"><a class="btn main" href="${u}">Otwórz</a><button class="btn cmpbtn" data-i="${i}">Porównaj</button></div></div></article>`));
+
+const rows=document.getElementById('rows'), cmp=document.getElementById('cmp');
+let mode='m', set='b', single=null;
+function build(){
+  const list=single!=null?[K[single]]:set=='a'?K.slice(0,3):set=='b'?K.slice(3):K;
+  rows.innerHTML='';
+  for(let i=0;i<list.length;i+=3){
+    const row=document.createElement('div');row.className='row';
+    list.slice(i,i+3).forEach(([u,t])=>{const n=K.findIndex(k=>k[0]==u)+1;row.insertAdjacentHTML('beforeend',`<div class="col"><h3>K${n} ${t}<a href="${u}" target="_blank">otwórz ↗</a></h3><div class="box"><iframe src="${u}" loading="lazy" title="K${n} ${t}"></iframe></div></div>`)});
+    rows.appendChild(row);
+  }
+  document.querySelectorAll('[data-set]').forEach(x=>x.classList.toggle('on',single==null&&x.dataset.set==set));
+  fit();
+}
+function fit(){
+  if(innerWidth<900)return;
+  const W=mode=='d'?1440:390, H=mode=='d'?900:844, availH=innerHeight-110;
+  document.querySelectorAll('.col').forEach(c=>{
+    const box=c.querySelector('.box'), f=c.querySelector('iframe');
+    const avail=mode=='d'?c.clientWidth:Math.min(c.clientWidth,390);
+    const s=Math.min(avail/W,availH/H);
+    f.style.width=W+'px';f.style.height=H+'px';f.style.transform=`scale(${s})`;
+    box.style.width=W*s+'px';box.style.height=H*s+'px';
+  });
+}
+document.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{single=null;set=b.dataset.set;build()});
+document.querySelectorAll('.cmpbtn').forEach(b=>b.onclick=()=>{single=+b.dataset.i;build();cmp.scrollIntoView({behavior:'smooth'})});
+bd.onclick=()=>{mode='d';bd.classList.add('on');bm.classList.remove('on');fit()};
+bm.onclick=()=>{mode='m';bm.classList.add('on');bd.classList.remove('on');fit()};
+addEventListener('resize',fit);
+if(matchMedia('(min-width:900px)').matches)build();
+else matchMedia('(min-width:900px)').addEventListener('change',e=>{if(e.matches&&!rows.children.length)build()});
+</script>
+</body>
+</html>

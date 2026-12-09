@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>ZOVU, koncept 4: Feed</title>
+<meta name="description" content="ZOVU to agencja marketingu z Warszawy. Social media, reklama, rolki, strony i automatyzacje.">
+<link rel="icon" href="../logo/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../logo/favicon_32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../logo/favicon_16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="../logo/favicon_180.png">
+<link rel="stylesheet" href="../fonts.css">
+<link rel="preload" as="image" href="../media/r1.webp">
+<style>
+:root{
+  --cream:#F6F4EF;--ink:#111;--acc:#FF4A1C;--white:#fff;--sand:#E8E2D6;
+  --disp:'Inter Tight',system-ui,sans-serif;--txt:'Inter',system-ui,sans-serif;--serif:'Instrument Serif',Georgia,serif;
+  --rb:calc(64px + env(safe-area-inset-bottom));
+  --tp:calc(env(safe-area-inset-top) + 70px);
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--ink);color:var(--white);font:400 16px/1.5 var(--txt);overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+img,video{display:block;max-width:100%}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.skip{position:absolute;left:-9999px;top:8px;z-index:99;background:var(--acc);color:var(--ink);padding:12px 16px;font-weight:700}
+.skip:focus{left:8px}
+.side{display:none}
+
+/* ---------- feed ---------- */
+.feed{height:100vh;height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;container-type:inline-size;background:var(--ink);scroll-behavior:smooth}
+.feed::-webkit-scrollbar{display:none}
+.ch{--ui:#fff;--uiS:rgba(255,255,255,.38);--uiB:rgba(255,255,255,.62);color:#fff;position:relative;height:100%;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;touch-action:pan-y;user-select:none;-webkit-user-select:none;background:var(--ink)}
+.ch[data-tone=light]{--ui:#111;--uiS:rgba(17,17,17,.2);--uiB:rgba(17,17,17,.45)}
+.track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory}
+.js .track{overflow:visible;transition:transform .42s var(--ease);will-change:transform}
+.js .track.drag{transition:none}
+.fr{flex:0 0 100%;height:100%;position:relative;overflow:hidden;scroll-snap-align:start;background:var(--ink)}
+.fr.cream{background:var(--cream);color:var(--ink)}
+.fr.sand{background:var(--sand);color:var(--ink)}
+.fr.acc{background:var(--acc);color:var(--ink)}
+.fr.white{background:#fff;color:var(--ink)}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+img.bg,.kb{transform-origin:50% 40%}
+.ch.act .fr.on .kb{animation:kb 9s linear both}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.07)}}
+.shade::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.5) 0,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 38%,rgba(0,0,0,.82) 78%,rgba(0,0,0,.9) 100%)}
+.cap{position:absolute;left:18px;right:18px;bottom:calc(var(--rb) + 18px);z-index:2}
+.cap.mid{top:var(--tp);bottom:auto}
+.cap.center{top:var(--tp);bottom:var(--rb);display:flex;flex-direction:column;justify-content:center;padding-bottom:10px}
+.fr.v70 .bg{height:70%}
+.fr.v70::after{background:linear-gradient(180deg,rgba(0,0,0,.5) 0,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 45%,#111 70%,#111 100%)}
+
+/* ---------- top UI ---------- */
+.ui{position:absolute;left:0;right:0;top:0;z-index:5;padding:calc(env(safe-area-inset-top) + 8px) 8px 0;color:var(--ui);transition:opacity .25s}
+.bars{display:flex;gap:4px;height:3px;margin:0 4px}
+.bars i{flex:1;height:100%;border-radius:2px;background:var(--uiS);overflow:hidden}
+.bars b{display:block;height:100%;background:var(--ui);transform:scaleX(0);transform-origin:left center}
+.bars i.done b{transform:none}
+.ch.act .bars i.on b{animation:fill var(--d,6s) linear forwards}
+.ch.paused .bars i.on b,.ch:not(.act) .bars i.on b{animation-play-state:paused}
+@keyframes fill{to{transform:none}}
+.who{display:flex;align-items:center;gap:10px;height:52px;padding:0 0 0 6px}
+.who .av{width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--cream);flex:none}
+.who .av.logo{padding:0}
+.who p{line-height:1.15;min-width:0}
+.who strong{display:block;font:700 15px/1.2 var(--disp);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who span{display:block;font-size:13px;opacity:.85;white-space:nowrap}
+.who .sp{margin-left:auto}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;flex:none;color:var(--ui)}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib:active{transform:scale(.9)}
+.ch.hold .ui,.ch.hold .reply,.ch.hold .rings{opacity:0}
+
+.ib .pl{display:none}
+.ch.paused .ib .pa{display:none}.ch.paused .ib .pl{display:block}
+
+/* ---------- reply bar ---------- */
+.reply{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:4px;padding:8px 8px calc(10px + env(safe-area-inset-bottom)) 12px;transition:opacity .25s;color:var(--ui)}
+.reply label{position:absolute;left:-9999px}
+.reply .in{flex:1;min-width:0;position:relative}
+.reply input{width:100%;height:46px;border-radius:23px;border:1.5px solid var(--uiB);background:transparent;padding:0 18px;font-size:16px;color:var(--ui);outline:none;transition:border-color .2s,background-color .2s}
+.reply input::placeholder{color:var(--ui);opacity:.9}
+.reply input:focus{border-color:var(--ui)}
+.chip{position:absolute;left:7px;top:7px;display:none;align-items:center;gap:0;background:var(--acc);color:var(--ink);font:700 13px/1 var(--txt);border-radius:16px;padding:0 0 0 12px;height:32px;max-width:60%;white-space:nowrap}
+.ch[data-tone=light] .bub{background:var(--ink);color:var(--cream)}
+.ch[data-tone=light] .chip{background:var(--ink);color:var(--cream)}
+.has-pkg input{padding-left:var(--cw,110px)}
+.has-pkg .chip{display:inline-flex}
+.chip button{width:30px;height:32px;display:grid;place-items:center;font-size:18px;line-height:1}
+.ib.like.on svg{fill:var(--acc);stroke:var(--acc)}
+.ib.like.on{animation:beat .4s var(--ease)}
+@keyframes beat{40%{transform:scale(1.3)}}
+
+/* ---------- type ---------- */
+h1,h2,h3{font-family:var(--disp);font-weight:800;letter-spacing:-.035em;line-height:.96}
+h1{font-size:clamp(36px,10.6cqi,58px)}
+h2{font-size:clamp(32px,9.6cqi,52px)}
+h3{font-size:clamp(30px,8.6cqi,46px)}
+.cap p{margin-top:12px;font-size:16px;line-height:1.45;max-width:36ch}
+.cap p.big{font:700 clamp(22px,6.4cqi,30px)/1.16 var(--disp);letter-spacing:-.02em;max-width:none}
+.cap .note{font-size:14px;opacity:.86;margin-top:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:999px;background:var(--acc);color:var(--ink);font:700 17px/1 var(--txt);text-decoration:none;margin-top:18px;transition:transform .15s,background-color .2s}
+.btn:active{transform:scale(.96)}
+.btn.ink{background:var(--ink);color:var(--cream)}
+.btn.wide{width:100%}
+.acts{display:flex;flex-wrap:wrap;gap:0 10px}
+
+.svc{list-style:none;display:grid;gap:0}
+.svc button{display:flex;align-items:center;width:100%;min-height:48px;text-align:left;font:800 clamp(30px,9.4cqi,46px)/1 var(--disp);letter-spacing:-.04em;color:var(--ink);padding:2px 0;transition:transform .2s var(--ease)}
+.svc button::after{content:"";width:.34em;height:.34em;border:solid currentColor;border-width:.09em .09em 0 0;transform:rotate(45deg);margin-left:.3em;opacity:0;transition:opacity .2s}
+.svc button:hover::after,.svc button:focus-visible::after{opacity:1}
+.svc button:active{transform:translateX(8px)}
+/* stickers */
+.stk{display:inline-block;background:#fff;color:var(--ink);border-radius:14px;padding:12px 16px;transform:rotate(-3deg);font:800 18px/1.1 var(--disp);letter-spacing:-.02em}
+.stk.acc{background:var(--acc)}
+.stk.ink{background:var(--ink);color:var(--cream)}
+.stk big{display:block;font-size:clamp(46px,14cqi,64px);line-height:.9;letter-spacing:-.045em}
+.stk small{display:block;font:600 15px/1.3 var(--txt);letter-spacing:0;margin-top:6px}
+.link{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;background:#fff;color:#D93A10;font:700 15px/1 var(--txt);text-decoration:none;margin-top:14px;max-width:100%}
+.link svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.link span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.chips li{list-style:none;font:600 14px/1 var(--txt);padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.16)}
+.fr.cream .chips li,.fr.sand .chips li,.fr.white .chips li{background:rgba(17,17,17,.08)}
+.fr.acc .chips li{background:rgba(17,17,17,.12)}
+
+/* hero */
+.rings{position:absolute;z-index:4;left:0;right:0;top:var(--tp);display:flex;gap:4px;overflow-x:auto;padding:4px 12px 8px;scrollbar-width:none;transition:opacity .25s}
+.rings::-webkit-scrollbar{display:none}
+.rings a{flex:none;width:72px;display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;font:600 12px/1.2 var(--txt);color:#fff;text-align:center}
+.ring{width:62px;height:62px;border-radius:50%;padding:3px;background:var(--acc);display:block;transition:background-color .4s}
+.ring>*{width:100%;height:100%;border-radius:50%;border:2.5px solid var(--ink);object-fit:cover;display:grid;place-items:center;background:var(--cream);color:var(--ink);font:800 20px/1 var(--disp)}
+.seen .ring{background:rgba(255,255,255,.45)}
+.rings a:active .ring{transform:scale(.92)}
+
+/* reshared post card */
+.post{position:absolute;left:22px;right:22px;top:calc(var(--tp) + 8px);background:#fff;color:var(--ink);border-radius:16px;overflow:hidden;transform:rotate(-1.5deg)}
+.post .ph{display:flex;align-items:center;gap:8px;padding:10px 12px;font:700 14px/1 var(--disp)}
+.post .ph img{width:28px;height:28px;border-radius:50%;object-fit:cover}
+.post>img{width:100%;aspect-ratio:3/2;object-fit:cover}
+.post .pc{padding:10px 12px 12px;font-size:14px;line-height:1.35}
+.post .pc b{font-family:var(--disp)}
+
+/* www */
+.brw{position:absolute;left:16px;right:16px;top:calc(var(--tp) + 10px);border-radius:14px;overflow:hidden;background:#fff}
+.brw .url{display:flex;align-items:center;justify-content:center;height:34px;font:600 13px/1 var(--txt);color:#55524c;background:#ECE8E0}
+.brw img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}
+
+.zoom{position:absolute;right:22px;top:calc(var(--tp) + 150px);width:44%;aspect-ratio:9/16;border-radius:24px;overflow:hidden;border:5px solid var(--ink);background:var(--ink);transform:rotate(4deg)}
+.fr:not(.cream):not(.sand):not(.acc) .zoom{border-color:#2c2b29}
+.zoom img{width:100%;height:100%;object-fit:cover;object-position:0 0}
+.ch.act .fr.on .zoom img{animation:pan 9s ease-in-out both}
+@keyframes pan{to{object-position:100% 0}}
+/* steps */
+.big-n{display:block;font:800 clamp(200px,78cqi,380px)/.78 var(--disp);letter-spacing:-.07em;margin-left:-.06em}
+.count{display:inline-flex;flex-direction:column;background:#fff;color:var(--ink);border-radius:18px;padding:14px 18px 16px;transform:rotate(2deg);margin-bottom:18px}
+.count span{font:600 14px/1.2 var(--txt)}
+.count b{font:800 clamp(50px,15cqi,70px)/.95 var(--disp);letter-spacing:-.05em;color:var(--acc);font-variant-numeric:tabular-nums}
+
+/* poll */
+.poll{background:#fff;color:var(--ink);border-radius:20px;padding:16px;margin-top:20px}
+.poll>p{font:700 18px/1.2 var(--disp);margin:0 0 12px!important;text-align:center;letter-spacing:-.01em;max-width:none!important}
+.opt{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;border-radius:14px;background:#F1EEE7;padding:0 16px;margin-top:8px;font:600 16px/1.2 var(--txt);text-align:left;transition:background-color .25s,color .25s,transform .15s}
+.opt:active{transform:scale(.98)}
+.opt b{font:800 16px/1 var(--disp)}
+.opt.sel{background:var(--acc);color:var(--ink)}
+.opt.sel::after{content:"";width:18px;height:10px;border:solid var(--ink);border-width:0 0 3px 3px;transform:rotate(-45deg) translate(2px,-2px);margin-left:10px;flex:none}
+.opt.sel b{display:none}
+
+.cap .price{margin-top:6px;font:800 clamp(72px,24cqi,110px)/.86 var(--disp);letter-spacing:-.055em;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.price small{font:600 18px/1 var(--txt);letter-spacing:0}
+.inc{margin-top:16px;display:grid;gap:8px}
+.inc li{list-style:none;padding-left:22px;position:relative;font-size:16px;line-height:1.35}
+.inc li::before{content:"";position:absolute;left:0;top:.45em;width:10px;height:10px;border-radius:50%;background:var(--acc)}
+.fr.acc .inc li::before{background:var(--ink)}
+.more{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:16px;font-weight:700;font-size:15px}
+.more a{min-height:44px;display:inline-flex;align-items:center;text-underline-offset:4px;text-decoration-thickness:2px}
+
+/* team */
+.face{position:absolute;left:0;right:0;top:0;height:62%;width:100%;object-fit:cover;object-position:50% 25%}
+.face-fade{position:absolute;left:0;right:0;top:0;height:62%;background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,0) 25%,rgba(0,0,0,0) 70%,#111 100%)}
+.trio{display:flex;margin-bottom:18px}
+.trio img{width:clamp(96px,30cqi,140px);height:clamp(96px,30cqi,140px);border-radius:50%;object-fit:cover;border:3px solid var(--acc);margin-right:-18px}
+.cap .role{font:700 17px/1.3 var(--disp);margin-top:8px;color:var(--acc)}
+
+/* faq */
+.q{background:#fff;color:var(--ink);border-radius:20px;overflow:hidden;transform:rotate(-2deg);margin-bottom:22px}
+.q span{display:block;background:var(--acc);font:600 14px/1 var(--txt);padding:12px 16px;text-align:center}
+.q b{display:block;font:800 22px/1.15 var(--disp);letter-spacing:-.02em;padding:16px 18px 18px;text-align:center}
+.cap .ans{margin-top:0;max-width:none;font:400 clamp(24px,7.2cqi,32px)/1.18 var(--serif);font-style:italic;letter-spacing:-.005em}
+
+/* contact */
+.ways{margin-top:22px;display:grid;gap:4px}
+.ways a{display:block;text-decoration:none;font:800 clamp(26px,8.4cqi,40px)/1.05 var(--disp);letter-spacing:-.035em;padding:6px 0;overflow-wrap:anywhere}
+.ways a small{display:block;font:600 14px/1.2 var(--txt);letter-spacing:0;margin-bottom:2px}
+.soc{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:10px;font-weight:700;font-size:15px}
+.soc a{min-height:44px;display:inline-flex;align-items:center}
+.foot{margin-top:8px;font-size:13px;display:flex;flex-wrap:wrap;gap:0 14px}
+.foot a{min-height:44px;display:inline-flex;align-items:center}
+
+/* fx */
+.pop{position:absolute;z-index:9;width:110px;height:110px;margin:-55px 0 0 -55px;pointer-events:none;animation:pop .9s var(--ease) forwards}
+@keyframes pop{0%{transform:scale(.2) rotate(-20deg);opacity:0}25%{transform:scale(1.15) rotate(6deg);opacity:1}45%{transform:scale(.95)}75%{opacity:1;transform:scale(1) translateY(-10px)}100%{opacity:0;transform:scale(.9) translateY(-70px)}}
+.bub{position:absolute;z-index:9;right:16px;max-width:78%;background:var(--acc);color:var(--ink);font:600 16px/1.35 var(--txt);padding:12px 16px;border-radius:20px 20px 4px 20px;pointer-events:none;animation:fly .75s cubic-bezier(.5,0,.3,1) forwards}
+@keyframes fly{0%{transform:translateY(0) scale(.7);opacity:0}25%{opacity:1;transform:translateY(-10px) scale(1)}100%{transform:translateY(-55vh) scale(.6);opacity:0}}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 82px);z-index:30;transform:translate(-50%,-20px);opacity:0;background:var(--cream);color:var(--ink);font:600 15px/1.2 var(--txt);padding:12px 18px;border-radius:14px;transition:.3s var(--ease);pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.nudge{position:absolute;left:50%;bottom:calc(var(--rb) + 2px);z-index:4;transform:translateX(-50%);font:600 13px/1 var(--txt);color:var(--ui);opacity:0;transition:opacity .3s;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px}
+.nudge svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ch.end .nudge{opacity:1;animation:nud 1.4s ease-in-out infinite}
+@keyframes nud{50%{transform:translate(-50%,-6px)}}
+.ch.end .cap{transform:translateY(-14px);transition:transform .3s}
+
+/* menu sheet */
+dialog{margin:auto 0 0;width:100%;max-width:100%;border:0;border-radius:24px 24px 0 0;background:var(--cream);color:var(--ink);padding:10px 16px calc(20px + env(safe-area-inset-bottom))}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog[open]{animation:up .35s var(--ease)}
+@keyframes up{from{transform:translateY(100%)}}
+dialog .grab{width:44px;height:5px;border-radius:3px;background:#cfc9bd;margin:0 auto 14px}
+dialog h2{font-size:26px;margin-bottom:10px}
+dialog ul{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px}
+dialog a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;font:600 12px/1.2 var(--txt);text-align:center}
+dialog .ring{background:var(--acc)}
+dialog .seen .ring{background:#cfc9bd}
+dialog .x{position:absolute;right:8px;top:8px}
+
+@media (prefers-reduced-motion:reduce){
+  .feed{scroll-behavior:auto}
+  .js .track{transition:none}
+  .ch.act .fr.on .kb,.ch.act .fr.on .zoom img,.pop,.bub,dialog[open],.ch.end .nudge{animation:none}
+  .ch.act .bars i.on b{animation:none;transform:scaleX(.5)}
+}
+
+/* ---------- desktop: phone in the middle ---------- */
+@media (min-width:1000px){
+  body{background:var(--cream);color:var(--ink);display:grid;grid-template-columns:minmax(220px,1fr) 412px minmax(380px,1.35fr);gap:0 clamp(32px,4.4vw,80px);align-items:center;padding:0 clamp(28px,3.4vw,56px)}
+  .feed{height:min(872px,calc(100vh - 40px));width:412px;border-radius:46px;border:11px solid var(--ink);grid-column:2;grid-row:1}
+  .ch{border-radius:0}
+  .toast{position:absolute}
+  .side{display:flex;flex-direction:column;height:100vh;padding:32px 0;grid-row:1}
+  .side-l{grid-column:1}
+  .side-r{grid-column:3;justify-content:center}
+  .wm{display:flex;align-items:center;gap:10px;font:800 24px/1 var(--disp);letter-spacing:-.03em;text-decoration:none}
+  .wm img.hz{width:auto;height:46px}
+  .toc{list-style:none;margin:auto 0;display:grid;gap:2px}
+  .toc a{display:flex;align-items:center;gap:14px;text-decoration:none;font:700 19px/1.1 var(--disp);letter-spacing:-.02em;color:#8d887e;padding:5px 0;transition:color .2s}
+  .toc a:hover{color:var(--ink)}
+  .toc .ring{width:44px;height:44px;padding:2.5px;background:#d9d3c7}
+  .toc .ring>*{border-width:2px;font-size:15px}
+  .toc a.on{color:var(--ink)}
+  .toc a.on .ring{background:var(--acc)}
+  .side-l small{font-size:14px;color:#55524c}
+  .ctx{max-width:600px}
+  .ctx h2{font-size:clamp(44px,4.3vw,68px);line-height:.95;letter-spacing:-.04em;min-height:2em;display:flex;align-items:flex-end}
+  .ctx p{font-size:19px;line-height:1.55;margin-top:22px;max-width:46ch;min-height:4.65em}
+  .ctx .acts{margin-top:10px}
+  .ctx .btn{font-size:16px}
+  .ctx .lnk{display:inline-flex;align-items:center;min-height:52px;margin-top:18px;font-weight:700;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px;padding:0 6px}
+  .strip{display:flex;flex-wrap:wrap;gap:8px;margin-top:40px}
+  .strip button{min-height:40px;padding:0 14px;border-radius:999px;background:#E8E2D6;font:600 14px/1 var(--txt);color:#3d3a35;transition:background-color .2s,color .2s}
+  .strip button:hover{background:#ddd6c8}
+  .strip button.on{background:var(--ink);color:var(--cream)}
+  .keys{margin-top:28px;font-size:14px;color:#6b675f}
+  .ctx-in{transition:opacity .25s,transform .35s var(--ease)}
+  .ctx-in.sw{opacity:0;transform:translateY(10px)}
+  dialog{max-width:440px;margin:auto auto 0}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#kontakt">Przejdź do kontaktu</a>
+
+<aside class="side side-l" aria-label="Rozdziały">
+  <a class="wm" href="#start"><img class="hz" src="../logo/hej_logo_poziome_kolor.svg" alt="ZOVU" width="114" height="46"></a>
+  <ul class="toc" id="toc"></ul>
+  <small>Agencja marketingu z Warszawy. Klienci w całej Polsce i za granicą.</small>
+</aside>
+
+<main class="feed" id="feed">
+
+<!-- ===== START ===== -->
+<section class="ch" id="start" data-label="Start" data-name="zovu.pl" data-ava="logo" aria-label="Start">
+  <div class="track">
+    <article class="fr shade v70 on" data-d="9" data-t="Marketing, który sprzedaje." data-x="ZOVU to agencja marketingu z Warszawy. Prowadzimy social media i reklamy, nagrywamy i montujemy rolki, budujemy strony i automatyzacje. Pracujemy z firmami z całej Polski i z zagranicy.">
+      <video class="bg" muted playsinline loop preload="none" poster="../media/r1.webp" data-src="../media/r1.mp4" aria-hidden="true"></video>
+      <div class="cap">
+        <h1>Marketing, który sprzedaje.</h1>
+        <p>ZOVU to agencja marketingu z Warszawy. Prowadzimy social media i reklamy, nagrywamy i montujemy rolki, budujemy strony i automatyzacje.</p>
+        <a class="btn" href="https://wa.me/48571795097?text=Cze%C5%9B%C4%87!%20Chc%C4%99%20darmow%C4%85%20pr%C3%B3bk%C4%99%20dla%20mojej%20firmy%3A%20" target="_blank" rel="noopener">Poproś o darmową próbkę</a>
+      </div>
+    </article>
+    <article class="fr shade" data-d="8" data-t="Rolki z nagrań z telefonu" data-x="Scenariusz, głos, montaż i napisy robimy my. Także z nagrań, które już masz w telefonie. Nie musisz pokazywać twarzy.">
+      <video class="bg" muted playsinline loop preload="none" poster="../media/r3.webp" data-src="../media/r3.mp4" aria-hidden="true"></video>
+      <div class="cap">
+        <h2>Rolki także z nagrań, które już masz w telefonie.</h2>
+        <p>Scenariusz, głos, montaż i napisy po naszej stronie.</p>
+      </div>
+    </article>
+    <article class="fr shade" data-d="8" data-t="Pierwsza rolka za darmo" data-x="Darmową próbkę robimy w ciągu 48 godzin od rozmowy. Umowa jest miesięczna i możesz ją zakończyć w dowolnym momencie.">
+      <video class="bg" muted playsinline loop preload="none" poster="../media/r5.webp" data-src="../media/r5.mp4" aria-hidden="true"></video>
+      <div class="cap">
+        <h2>Pierwsza rolka za darmo.</h2>
+        <p>Robimy ją w ciągu 48 godzin od rozmowy. Bez umowy na rok.</p>
+      </div>
+    </article>
+  </div>
+  <nav class="rings" aria-label="Wyróżnione">
+    <a href="#uslugi" data-ring="uslugi"><span class="ring"><img src="../media/r7.webp" alt=""></span>Usługi</a>
+    <a href="#fightmode" data-ring="fightmode"><span class="ring"><img src="../a/img/case-fightmode-480.webp" alt=""></span>Realizacje</a>
+    <a href="#strony" data-ring="strony"><span class="ring"><img src="../a/img/www-shaurma-400.webp" alt=""></span>Strony</a>
+    <a href="#cennik" data-ring="cennik"><span class="ring"><span>zł</span></span>Cennik</a>
+    <a href="#zespol" data-ring="zespol"><span class="ring"><img src="../a/img/zespol-mat-240.webp" alt=""></span>Zespół</a>
+    <a href="#pytania" data-ring="pytania"><span class="ring"><span>?</span></span>Pytania</a>
+    <a href="#kontakt" data-ring="kontakt"><span class="ring"><img src="../logo/hej_avatar.svg" alt=""></span>Napisz</a>
+  </nav>
+</section>
+
+<!-- ===== USŁUGI ===== -->
+<section class="ch" id="uslugi" data-label="Co robimy" data-name="zovu.pl" data-ava="logo" aria-label="Co robimy">
+  <div class="track">
+    <article class="fr acc" data-tone="light" data-d="7" data-t="Jeden zespół od całego marketingu" data-x="Nie musisz szukać osobno montażysty, grafika, specjalisty od reklam i programisty. Jesteśmy w Warszawie, klienci w całej Polsce i za granicą. Nagrania na miejscu robimy w Warszawie i na Śląsku, w innych miastach po ustaleniu.">
+      <div class="cap center">
+        <ul class="svc">
+          <li><button type="button" data-jump="1">Social media</button></li><li><button type="button" data-jump="2">Reklama</button></li><li><button type="button" data-jump="3">Rolki i montaż</button></li><li><button type="button" data-jump="4">Wideo i zdjęcia</button></li><li><button type="button" data-jump="5">Strony www</button></li><li><button type="button" data-jump="6">Newslettery</button></li><li><button type="button" data-jump="7">Automatyzacje AI</button></li>
+        </ul>
+        <h2 style="margin-top:22px;font-size:clamp(26px,7.4cqi,40px)">Jeden zespół od całego marketingu.</h2>
+        <p>Nie musisz szukać osobno montażysty, grafika, specjalisty od reklam i programisty.</p>
+      </div>
+    </article>
+    <article class="fr shade" data-d="6" data-t="Social media" data-x="Prowadzimy profile na Instagramie, Facebooku, TikToku i YouTube: plan, posty, rolki, stories i odpowiedzi na wiadomości.">
+      <img class="bg kb" data-lz="../media/post_beegelato.webp" alt="Post dla Bee Gelato" draggable="false">
+      <div class="cap"><h3>Social media</h3><p>Prowadzimy profile na Instagramie, Facebooku, TikToku i YouTube: plan, posty, rolki, stories i odpowiedzi na wiadomości.</p></div>
+    </article>
+    <article class="fr shade" data-d="8" data-t="Reklama Meta, Google i TikTok" data-x="Ustawiamy kampanie, codziennie pilnujemy budżetu i wyników, co miesiąc dostajesz raport.">
+      <video class="bg" muted playsinline loop preload="none" poster="../media/r4.webp" data-src="../media/r4.mp4" aria-hidden="true"></video>
+      <div class="cap"><h3>Reklama Meta, Google i TikTok</h3><p>Ustawiamy kampanie, codziennie pilnujemy budżetu i wyników, co miesiąc dostajesz raport.</p></div>
+    </article>
+    <article class="fr shade" data-d="8" data-t="Rolki i montaż" data-x="Scenariusz, głos, montaż i napisy. Także z nagrań, które już masz w telefonie.">
+      <video class="bg" muted playsinline loop preload="none" poster="../media/r7.webp" data-src="../media/r7.mp4" aria-hidden="true"></video>
+      <div class="cap"><h3>Rolki i montaż</h3><p>Scenariusz, głos, montaż i napisy. Także z nagrań, które już masz w telefonie.</p></div>
+    </article>
+    <article class="fr shade" data-d="8" data-t="Wideo i zdjęcia" data-x="Nagrania i sesje u Ciebie w firmie, na wydarzeniu albo w plenerze.">
+      <video class="bg" muted playsinline loop preload="none" poster="../media/r2.webp" data-src="../media/r2.mp4" aria-hidden="true"></video>
+      <div class="cap"><h3>Wideo i zdjęcia</h3><p>Nagrania i sesje u Ciebie w firmie, na wydarzeniu albo w plenerze.</p></div>
+    </article>
+    <article class="fr" data-d="6" data-t="Strony www" data-x="Strony firmowe, landing page i sklepy. Szybkie, czytelne i gotowe pod reklamę.">
+      <div class="brw"><div class="url">dzmzah.github.io/magshaurma</div><img class="kb" data-lz="../a/img/www-shaurma-800.webp" alt="Strona MAG SHAURMA" draggable="false"></div><div class="zoom" aria-hidden="true"><img data-lz="../a/img/www-shaurma-800.webp" alt="" draggable="false"></div>
+      <div class="cap"><h3>Strony www</h3><p>Strony firmowe, landing page i sklepy. Szybkie, czytelne i gotowe pod reklamę.</p></div>
+    </article>
+    <article class="fr cream" data-tone="light" data-d="6" data-t="Newslettery" data-x="Kampanie mailowe i automatyczne serie, na przykład powitanie nowego klienta albo porzucony koszyk.">
+      <div class="cap mid" style="top:calc(var(--tp) + 40px)">
+        <span class="stk acc" style="font-size:clamp(26px,8cqi,38px);padding:16px 20px">Powitanie nowego klienta</span><br>
+        <span class="stk ink" style="font-size:clamp(26px,8cqi,38px);padding:16px 20px;transform:rotate(3deg);margin-top:16px">Porzucony koszyk</span><br>
+        <span class="stk" style="font-size:clamp(20px,6cqi,28px);transform:rotate(-1deg);margin-top:16px;background:var(--sand)">Kampanie mailowe</span>
+      </div>
+      <div class="cap"><h3>Newslettery</h3><p>Kampanie mailowe i automatyczne serie, na przykład powitanie nowego klienta albo porzucony koszyk.</p></div>
+    </article>
+    <article class="fr shade" data-d="7" data-t="Automatyzacje AI" data-x="Autopilot postów, automatyczne odpowiedzi i raporty. Mniej ręcznej roboty po Twojej stronie. Autopilot treści od 399 zł za pierwszy miesiąc.">
+      <img class="bg kb" data-lz="../media/post_upwork.webp" alt="" draggable="false" style="object-position:30% 50%">
+      <div class="cap"><h3>Automatyzacje AI</h3><p>Autopilot postów, automatyczne odpowiedzi i raporty. Mniej ręcznej roboty po Twojej stronie.</p>
+        <a class="link" href="https://zovu.pl/autopilot/"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Autopilot treści od 399 zł</span></a></div>
+    </article>
+  </div>
+</section>
+
+<!-- ===== FIGHT MODE ===== -->
+<section class="ch" id="fightmode" data-label="Realizacja z zovu.pl" data-name="Fight Mode" data-ava="../a/img/case-fightmode-480.webp" aria-label="Realizacja: Fight Mode">
+  <div class="track">
+    <article class="fr" data-d="7" data-t="Fight Mode" data-x="Gale walk na gołe pięści, transmisje PPV. Promocja dwóch gal Fight Mode: strona z transmisją PPV, rolki z zawodnikami, spot na ekrany LED w hali, reklama i social media." style="background:#1d1b19">
+      <div class="post"><div class="ph"><img data-lz="../a/img/case-fightmode-480.webp" alt="">fightmode.tv</div><img data-lz="../a/img/case-fightmode-800.webp" alt="Gala Fight Mode, walka w ringu" draggable="false" style="aspect-ratio:1;object-position:60% 50%"><div class="pc"><b>Fight Mode</b> Gale walk na gołe pięści, transmisje PPV</div></div>
+      <div class="cap"><p class="big">Promocja dwóch gal: strona z transmisją PPV, rolki z zawodnikami, spot na ekrany LED w hali, reklama i social media.</p></div>
+    </article>
+    <article class="fr shade" data-d="7" data-t="Ponad 100 000 odwiedzin" data-x="Wynik: ponad 100 000 odwiedzin strony bez jednej awarii. Zakres: strona, rolki, reklama, social media.">
+      <img class="bg kb" data-lz="../a/img/case-fightmode-1200.webp" alt="" draggable="false" style="object-position:38% 50%">
+      <div class="cap">
+        <span class="stk"><big>100 000+</big><small>odwiedzin strony bez jednej awarii</small></span>
+        <ul class="chips"><li>Strona</li><li>Rolki</li><li>Reklama</li><li>Social media</li></ul>
+        <a class="link" href="https://fightmode.tv" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>fightmode.tv</span></a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ===== NEW ORCHARD ===== -->
+<section class="ch" id="neworchard" data-label="Realizacja z zovu.pl" data-name="New Orchard" data-ava="../a/img/case-neworchard-480.webp" aria-label="Realizacja: New Orchard">
+  <div class="track">
+    <article class="fr sand" data-tone="light" data-d="7" data-t="New Orchard" data-x="Wegańskie buty, Zurych. Prowadzimy Instagram, Facebook i Pinterest marki, reklamy Meta i newslettery po angielsku i niemiecku.">
+      <div class="post"><div class="ph"><img data-lz="../a/img/case-neworchard-480.webp" alt="">neworchard.com</div><img data-lz="../a/img/case-neworchard-800.webp" alt="Posty New Orchard: buty w górach i w studio" draggable="false" style="aspect-ratio:4/3"><div class="pc"><b>New Orchard</b> Wegańskie buty, Zurych</div></div>
+      <div class="cap"><p class="big">Prowadzimy Instagram, Facebook i Pinterest marki, reklamy Meta i newslettery po angielsku i niemiecku.</p></div>
+    </article>
+    <article class="fr cream" data-tone="light" data-d="6" data-t="Sklep na Shopify, klienci w Europie" data-x="Sklep na Shopify, klienci w Szwajcarii i całej Europie. Zakres: social media, reklama Meta, newslettery.">
+      <div class="cap">
+        <h2>Klienci w Szwajcarii i całej Europie.</h2>
+        <p>Sklep na Shopify. Treści po angielsku i niemiecku.</p>
+        <ul class="chips"><li>Social media</li><li>Reklama Meta</li><li>Newslettery</li></ul>
+        <a class="link" style="background:var(--ink);color:var(--cream)" href="https://neworchard.com" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>neworchard.com</span></a>
+      </div>
+      <img data-lz="../a/img/case-neworchard-800.webp" alt="" draggable="false" style="position:absolute;top:calc(var(--tp) + 6px);left:18px;width:calc(100% - 36px);aspect-ratio:4/3;object-fit:cover;object-position:78% 50%;border-radius:16px;transform:rotate(2deg)">
+    </article>
+  </div>
+</section>
+
+<!-- ===== PICKACTIVE ===== -->
+<section class="ch" id="pickactive" data-label="Realizacja z zovu.pl" data-name="PickActive" data-ava="../a/img/case-pickactive-480.webp" aria-label="Realizacja: PickActive">
+  <div class="track">
+    <article class="fr" data-d="7" data-t="PickActive" data-x="Klub i fundacja pickleballa. Rolki promujące program pickleballa dla dzieci, strona www fundacji, posty i grafiki na wydarzenia klubu." style="background:#1f3d2b">
+      <div class="post"><div class="ph"><img data-lz="../a/img/case-pickactive-480.webp" alt="">pickactive.pl</div><img data-lz="../a/img/case-pickactive-800.webp" alt="Rolki PickActive: pickleball dla dzieci" draggable="false" style="aspect-ratio:4/3"><div class="pc"><b>PickActive</b> Klub i fundacja pickleballa</div></div>
+      <div class="cap"><p class="big">Rolki promujące program pickleballa dla dzieci, strona fundacji, posty i grafiki na wydarzenia klubu.</p></div>
+    </article>
+    <article class="fr shade" data-d="7" data-t="210 tys. wyświetleń rolki" data-x="Wynik: 210 tys. wyświetleń rolki. Zakres: rolki, strona, posty.">
+      <img class="bg kb" data-lz="../a/img/case-pickactive-1200.webp" alt="Rolka PickActive: Spróbuj coś nowego" style="object-position:97% 50%" draggable="false">
+      <div class="cap">
+        <span class="stk acc"><big>210 tys.</big><small>wyświetleń rolki</small></span>
+        <ul class="chips"><li>Rolki</li><li>Strona</li><li>Posty</li></ul>
+        <a class="link" href="https://pickactive.pl" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>pickactive.pl</span></a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ===== STRONY ===== -->
+<section class="ch" id="strony" data-label="Strony, które zbudowaliśmy" data-name="zovu.pl" data-ava="logo" aria-label="Strony www, które zbudowaliśmy">
+  <div class="track">
+    <article class="fr" data-d="6" data-t="MAG SHAURMA" data-x="Restauracja, zamówienia online.">
+      <div class="brw"><div class="url">dzmzah.github.io/magshaurma</div><img class="kb" data-lz="../a/img/www-shaurma-800.webp" alt="Strona MAG SHAURMA" draggable="false"></div><div class="zoom" aria-hidden="true"><img data-lz="../a/img/www-shaurma-800.webp" alt="" draggable="false"></div>
+      <div class="cap"><h2>MAG SHAURMA</h2><p>Restauracja, zamówienia online.</p><a class="link" href="https://dzmzah.github.io/magshaurma/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Otwórz stronę</span></a></div>
+    </article>
+    <article class="fr cream" data-tone="light" data-d="6" data-t="MAYA GOLD" data-x="Biżuteria, katalog.">
+      <div class="brw"><div class="url">dzmzah.github.io/maya-gold</div><img class="kb" data-lz="../a/img/www-maya-800.webp" alt="Strona MAYA GOLD" draggable="false"></div><div class="zoom" aria-hidden="true"><img data-lz="../a/img/www-maya-800.webp" alt="" draggable="false"></div>
+      <div class="cap"><h2>MAYA GOLD</h2><p>Biżuteria, katalog.</p><a class="link" style="background:var(--ink);color:var(--cream)" href="https://dzmzah.github.io/maya-gold/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Otwórz stronę</span></a></div>
+    </article>
+    <article class="fr acc" data-tone="light" data-d="6" data-t="Bee Gelato" data-x="Lody rzemieślnicze, B2B.">
+      <div class="brw"><div class="url">beegelato.sk</div><img class="kb" data-lz="../a/img/www-beegelato-800.webp" alt="Strona Bee Gelato" draggable="false"></div><div class="zoom" aria-hidden="true"><img data-lz="../a/img/www-beegelato-800.webp" alt="" draggable="false"></div>
+      <div class="cap"><h2>Bee Gelato</h2><p>Lody rzemieślnicze, B2B.</p><a class="link" href="https://beegelato.sk" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Otwórz stronę</span></a></div>
+    </article>
+    <article class="fr" data-d="6" data-t="Bar Gucio" data-x="Bar z domową kuchnią.">
+      <div class="brw"><div class="url">inca1122.github.io/gucio_bar</div><img class="kb" data-lz="../a/img/www-gucio-800.webp" alt="Strona Bar Gucio" draggable="false"></div><div class="zoom" aria-hidden="true"><img data-lz="../a/img/www-gucio-800.webp" alt="" draggable="false"></div>
+      <div class="cap"><h2>Bar Gucio</h2><p>Bar z domową kuchnią.</p><a class="link" href="https://inca1122.github.io/gucio_bar/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Otwórz stronę</span></a></div>
+    </article>
+    <article class="fr sand" data-tone="light" data-d="6" data-t="Keta Gold" data-x="Jubiler, łańcuchy.">
+      <div class="brw"><div class="url">inca1122.github.io/jewelry-katowice</div><img class="kb" data-lz="../a/img/www-jewelry-800.webp" alt="Strona Keta Gold" draggable="false"></div><div class="zoom" aria-hidden="true"><img data-lz="../a/img/www-jewelry-800.webp" alt="" draggable="false"></div>
+      <div class="cap"><h2>Keta Gold</h2><p>Jubiler, łańcuchy.</p><a class="link" style="background:var(--ink);color:var(--cream)" href="https://inca1122.github.io/jewelry-katowice/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Otwórz stronę</span></a></div>
+    </article>
+    <article class="fr" data-d="6" data-t="Energia dla Biznesu" data-x="Doradztwo energetyczne.">
+      <div class="brw"><div class="url">energiabiznesu.pl</div><img class="kb" data-lz="../a/img/www-energia-800.webp" alt="Strona Energia dla Biznesu" draggable="false"></div><div class="zoom" aria-hidden="true"><img data-lz="../a/img/www-energia-800.webp" alt="" draggable="false"></div>
+      <div class="cap"><h2>Energia dla Biznesu</h2><p>Doradztwo energetyczne.</p><a class="link" href="https://energiabiznesu.pl/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Otwórz stronę</span></a></div>
+    </article>
+  </div>
+</section>
+
+<!-- ===== JAK ZACZYNAMY ===== -->
+<section class="ch" id="jak" data-label="Jak zaczynamy" data-name="zovu.pl" data-ava="logo" aria-label="Jak zaczynamy">
+  <div class="track">
+    <article class="fr" data-d="6" data-t="Rozmowa na WhatsApp" data-x="Piszesz, co sprzedajesz i komu. Bez briefu na pięć stron i bez działu sprzedaży.">
+      <div class="cap mid" style="top:calc(var(--tp) + 20px)"><span class="big-n" aria-hidden="true" style="color:var(--acc)">1</span></div>
+      <div class="cap"><h2>Rozmowa na WhatsApp</h2><p class="big">Piszesz, co sprzedajesz i komu. Bez briefu na pięć stron i bez działu sprzedaży.</p></div>
+    </article>
+    <article class="fr acc" data-tone="light" data-d="7" data-t="Darmowa próbka w 48 godzin" data-x="W ciągu 48 godzin robimy jedną rzecz dla Twojej firmy: rolkę, post albo ekran strony.">
+      <div class="cap">
+        <span class="count"><span>Darmowa próbka</span><b id="cd">48:00:00</b></span>
+        <h2>Darmowa próbka</h2><p class="big">W ciągu 48 godzin robimy jedną rzecz dla Twojej firmy: rolkę, post albo ekran strony.</p></div>
+    </article>
+    <article class="fr cream" data-tone="light" data-d="6" data-t="Start bez umowy na rok" data-x="Jeśli próbka Ci się podoba, umawiamy zakres i zaczynamy. Umowa jest miesięczna.">
+      <div class="cap mid" style="top:calc(var(--tp) + 20px)"><span class="big-n" aria-hidden="true" style="color:var(--acc)">3</span></div>
+      <div class="cap"><h2>Start bez umowy na rok</h2><p class="big">Jeśli próbka Ci się podoba, umawiamy zakres i zaczynamy. Umowa jest miesięczna.</p></div>
+    </article>
+  </div>
+</section>
+
+<!-- ===== CENNIK ===== -->
+<section class="ch" id="cennik" data-label="Cennik rolek" data-name="zovu.pl" data-ava="logo" aria-label="Cennik">
+  <div class="track">
+    <article class="fr cream" data-tone="light" data-d="10" data-t="Cennik rolek" data-x="Rolki to nasz najprostszy pakiet na start. Pełny marketing wyceniamy indywidualnie. Zaznacz pakiet, a dopiszemy go do Twojej wiadomości.">
+      <div class="cap center">
+        <h2>Cennik rolek</h2>
+        <p>Rolki to nasz najprostszy pakiet na start. Pełny marketing wyceniamy indywidualnie.</p>
+        <div class="poll" role="group" aria-label="Który pakiet dla Ciebie?">
+          <p>Który pakiet dla Ciebie?</p>
+          <button class="opt" data-pkg="Start">Start <b>600 zł</b></button>
+          <button class="opt" data-pkg="Standard">Standard <b>1000 zł</b></button>
+          <button class="opt" data-pkg="Premium">Premium <b>1500 zł</b></button>
+          <button class="opt" data-pkg="Pełny marketing">Pełny marketing <b>wycena</b></button>
+        </div>
+      </div>
+    </article>
+    <article class="fr" data-d="7" data-t="Start, 600 zł / mies." data-x="12 rolek w miesiącu. Publikacja na Instagramie i Facebooku. Scenariusz, głos i montaż po naszej stronie.">
+      <video class="bg" muted playsinline loop preload="none" poster="../media/r9.webp" data-src="../media/r9.mp4" aria-hidden="true" style="opacity:.32"></video>
+      <div class="cap"><h3>Start</h3><p class="price">600 zł<small>/ mies.</small></p>
+        <ul class="inc"><li>12 rolek w miesiącu</li><li>Publikacja na Instagramie i Facebooku</li><li>Scenariusz, głos i montaż po naszej stronie</li></ul>
+        <button class="btn wide" data-pkg="Start">Wybieram Start</button></div>
+    </article>
+    <article class="fr acc" data-tone="light" data-d="7" data-t="Standard, 1000 zł / mies." data-x="Najczęściej wybierany. Rolka w każdy dzień roboczy. Instagram, Facebook, TikTok i YouTube. Raport co miesiąc.">
+      <div class="cap mid" style="top:calc(var(--tp) + 70px)"><span class="stk ink" style="font-size:clamp(34px,10.4cqi,50px);padding:18px 22px;line-height:1">Najczęściej wybierany</span></div>
+      <div class="cap"><h3>Standard</h3><p class="price">1000 zł<small>/ mies.</small></p>
+        <ul class="inc"><li>Rolka w każdy dzień roboczy</li><li>Instagram, Facebook, TikTok i YouTube</li><li>Raport co miesiąc</li></ul>
+        <button class="btn wide ink" data-pkg="Standard">Wybieram Standard</button></div>
+    </article>
+    <article class="fr" data-d="7" data-t="Premium, 1500 zł / mies." data-x="Wszystko ze Standard. Rolka codziennie, także w weekend. Dzień zdjęciowy u Ciebie raz w miesiącu.">
+      <video class="bg" muted playsinline loop preload="none" poster="../media/r8.webp" data-src="../media/r8.mp4" aria-hidden="true" style="opacity:.32"></video>
+      <div class="cap"><h3>Premium</h3><p class="price">1500 zł<small>/ mies.</small></p>
+        <ul class="inc"><li>Wszystko ze Standard</li><li>Rolka codziennie, także w weekend</li><li>Dzień zdjęciowy u Ciebie raz w miesiącu</li></ul>
+        <button class="btn wide" data-pkg="Premium">Wybieram Premium</button></div>
+    </article>
+    <article class="fr cream" data-tone="light" data-d="7" data-t="Pełny marketing" data-x="Social media, reklama, treści, strona. Wycena indywidualna po krótkiej rozmowie. Bez umowy na rok. Pierwsza rolka za darmo.">
+      <div class="cap center"><span class="stk acc" style="align-self:flex-start;margin-bottom:22px">Pierwsza rolka za darmo</span><h2>Pełny marketing</h2><p class="big">Social media, reklama, treści, strona. Wycena indywidualna po krótkiej rozmowie.</p>
+        <a class="btn wide ink" href="https://wa.me/48571795097?text=Cze%C5%9B%C4%87!%20Chc%C4%99%20wycen%C4%99%20marketingu%20dla%20mojej%20firmy%3A%20" target="_blank" rel="noopener">Zapytaj o wycenę</a>
+        <p class="note">Bez umowy na rok. Pierwsza rolka za darmo.</p>
+        <div class="more"><a href="https://zovu.pl/autopilot/">Autopilot treści od 399 zł</a><a href="https://zovu.pl/dla-agencji/">Montaż dla agencji</a></div></div>
+    </article>
+  </div>
+</section>
+
+<!-- ===== ZESPÓŁ ===== -->
+<section class="ch" id="zespol" data-label="Kto to robi" data-name="zovu.pl" data-ava="logo" aria-label="Zespół">
+  <div class="track">
+    <article class="fr" data-d="6" data-t="Trzy osoby" data-x="Piszesz bezpośrednio do tego, kto robi Twój projekt. Rozmawiamy po polsku, angielsku i rosyjsku.">
+      <div class="cap center"><div class="trio"><img data-lz="../a/img/zespol-mat-240.webp" alt=""><img data-lz="../a/img/zespol-zah-240.webp" alt=""><img data-lz="../a/img/zespol-alex-240.webp" alt=""></div>
+        <h2>Trzy osoby. Piszesz do tego, kto robi.</h2><p>Piszesz bezpośrednio do tego, kto robi Twój projekt. Rozmawiamy po polsku, angielsku i rosyjsku.</p></div>
+    </article>
+    <article class="fr" data-d="6" data-t="Mat" data-x="CEO, strategia i reklama. Prowadzi kampanie Meta, Google i YouTube oraz kontakt z klientami.">
+      <img class="face" data-lz="../media/t_mat.webp" alt="Mat" draggable="false"><div class="face-fade"></div>
+      <div class="cap"><h2>Mat</h2><p class="role">CEO, strategia i reklama</p><p>Prowadzi kampanie Meta, Google i YouTube oraz kontakt z klientami.</p>
+        <a class="link" href="https://www.instagram.com/matodmarketingu/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>@matodmarketingu</span></a></div>
+    </article>
+    <article class="fr" data-d="6" data-t="Zah" data-x="Strony, automatyzacje, montaż. Buduje strony, autopilota treści i automatyzacje. Montuje rolki.">
+      <img class="face" data-lz="../media/t_zah.webp" alt="Zah" draggable="false"><div class="face-fade"></div>
+      <div class="cap"><h2>Zah</h2><p class="role">Strony, automatyzacje, montaż</p><p>Buduje strony, autopilota treści i automatyzacje. Montuje rolki.</p>
+        <a class="link" href="https://www.instagram.com/zahcreator/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>@zahcreator</span></a></div>
+    </article>
+    <article class="fr" data-d="6" data-t="Alex" data-x="Wideo i reklama. Montażysta i specjalista od reklam. Łączy produkcję wideo z kampaniami.">
+      <img class="face" data-lz="../media/t_alex.webp" alt="Alex" draggable="false"><div class="face-fade"></div>
+      <div class="cap"><h2>Alex</h2><p class="role">Wideo i reklama</p><p>Montażysta i specjalista od reklam. Łączy produkcję wideo z kampaniami.</p>
+        <a class="link" href="https://www.instagram.com/dmitriev.creative/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>@dmitriev.creative</span></a></div>
+    </article>
+  </div>
+</section>
+
+<!-- ===== PYTANIA ===== -->
+<section class="ch" id="pytania" data-label="Częste pytania" data-name="zovu.pl" data-ava="logo" aria-label="Częste pytania">
+  <div class="track">
+    <article class="fr cream" data-tone="light" data-d="8" data-t="Ile kosztuje współpraca?" data-x="Rolki kosztują 600 zł miesięcznie w pakiecie Start, 1000 zł w Standard i 1500 zł w Premium. Autopilot treści zaczyna się od 399 zł za pierwszy miesiąc. Pełny marketing wyceniamy indywidualnie. Pierwsza próbka jest za darmo.">
+      <div class="cap center"><div class="q"><span>Zadaj nam pytanie</span><b>Ile kosztuje współpraca z ZOVU?</b></div>
+        <p class="ans">Rolki: 600 zł w pakiecie Start, 1000 zł w Standard, 1500 zł w Premium. Autopilot treści od 399 zł. Pełny marketing wyceniamy indywidualnie.</p></div>
+    </article>
+    <article class="fr" data-d="7" data-t="Ile trwa start?" data-x="Darmową próbkę robimy w ciągu 48 godzin od rozmowy. Autopilota treści uruchamiamy w 24 godziny. Większy zakres, na przykład reklamę i prowadzenie profili, zaczynamy po ustaleniu planu.">
+      <div class="cap center"><div class="q"><span>Zadaj nam pytanie</span><b>Ile trwa start?</b></div>
+        <p class="ans">Darmowa próbka w 48 godzin od rozmowy. Autopilota treści uruchamiamy w 24 godziny. Większy zakres zaczynamy po ustaleniu planu.</p></div>
+    </article>
+    <article class="fr acc" data-tone="light" data-d="8" data-t="Czy muszę pokazywać twarz?" data-x="Nie. Robimy rolki z grafik, zdjęć i materiałów, które już masz, albo z nagrań z telefonu. Jeśli chcesz, przyjedziemy nagrać na miejscu w Warszawie lub na Śląsku, w innych miastach po ustaleniu.">
+      <div class="cap center"><div class="q"><span style="background:var(--ink);color:var(--cream)">Zadaj nam pytanie</span><b>Czy muszę nagrywać filmy albo pokazywać twarz?</b></div>
+        <p class="ans">Nie. Robimy rolki z grafik, zdjęć i materiałów, które już masz, albo z nagrań z telefonu.</p></div>
+    </article>
+    <article class="fr" data-d="7" data-t="Gdzie działacie?" data-x="Jesteśmy w Warszawie i pracujemy z firmami z całej Polski. Mamy też klientów za granicą, na przykład markę New Orchard z Zurychu. Większość pracy robimy zdalnie.">
+      <div class="cap center"><div class="q"><span>Zadaj nam pytanie</span><b>Gdzie działacie?</b></div>
+        <p class="ans">W Warszawie, z firmami z całej Polski. Mamy też klientów za granicą, na przykład New Orchard z Zurychu.</p></div>
+    </article>
+    <article class="fr sand" data-tone="light" data-d="7" data-t="Jak wygląda współpraca?" data-x="My piszemy, montujemy i publikujemy, Ty akceptujesz. Kontakt jest na WhatsAppie, a co miesiąc dostajesz raport z wynikami. Pliki źródłowe zostają u Ciebie.">
+      <div class="cap center"><div class="q"><span>Zadaj nam pytanie</span><b>Jak wygląda współpraca na co dzień?</b></div>
+        <p class="ans">My piszemy, montujemy i publikujemy, Ty akceptujesz. Kontakt na WhatsAppie, raport co miesiąc. Pliki źródłowe zostają u Ciebie.</p></div>
+    </article>
+    <article class="fr" data-d="6" data-t="Czy podpisuję umowę na rok?" data-x="Nie. Umowa jest miesięczna i możesz ją zakończyć w dowolnym momencie.">
+      <div class="cap center"><div class="q"><span>Zadaj nam pytanie</span><b>Czy podpisuję umowę na rok?</b></div>
+        <p class="ans">Nie. Umowa jest miesięczna i możesz ją zakończyć w dowolnym momencie.</p></div>
+    </article>
+  </div>
+</section>
+
+<!-- ===== KONTAKT ===== -->
+<section class="ch" id="kontakt" data-label="Napisz do nas" data-name="zovu.pl" data-ava="logo" aria-label="Kontakt">
+  <div class="track">
+    <article class="fr acc" data-tone="light" data-d="30" data-t="Napisz, co sprzedajesz." data-x="Odpowiemy w ciągu 24 godzin i zaproponujemy darmową próbkę dla Twojej firmy. Wpisz wiadomość w polu na dole relacji, a otworzymy ją w WhatsAppie.">
+      <div class="cap" style="top:var(--tp);bottom:var(--rb);display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:30px">
+        <h2>Napisz, co sprzedajesz.</h2>
+        <p class="big" style="margin-top:12px">Odpowiemy w ciągu 24 godzin i zaproponujemy darmową próbkę.</p>
+        <div class="ways">
+          <a href="https://wa.me/48571795097?text=Cze%C5%9B%C4%87!%20Chc%C4%99%20darmow%C4%85%20pr%C3%B3bk%C4%99%20dla%20mojej%20firmy%3A%20" target="_blank" rel="noopener"><small>WhatsApp</small>+48 571 795 097</a>
+          <a href="mailto:zovu.pl@gmail.com"><small>E-mail</small>zovu.pl@gmail.com</a>
+        </div>
+        <div class="soc"><a href="https://www.instagram.com/zovu.pl/" target="_blank" rel="noopener">Instagram</a><a href="https://www.facebook.com/zovupl" target="_blank" rel="noopener">Facebook</a><a href="https://www.tiktok.com/@zovu.pl" target="_blank" rel="noopener">TikTok</a><a href="https://www.youtube.com/@ZOVUPL" target="_blank" rel="noopener">YouTube</a><a href="https://t.me/matonlyone" target="_blank" rel="noopener">Telegram</a></div>
+        <div class="foot"><span style="display:inline-flex;align-items:center;min-height:44px">© 2026 ZOVU, Warszawa</span><a href="https://zovu.pl/privacypolicy/">Polityka prywatności</a><a href="https://zovu.pl/terms/">Regulamin</a></div>
+      </div>
+    </article>
+  </div>
+</section>
+
+</main>
+
+<aside class="side side-r" aria-hidden="true">
+  <div class="ctx"><div class="ctx-in" id="ctx">
+    <h2 id="cx-t">Marketing, który sprzedaje.</h2>
+    <p id="cx-x"></p>
+    <div class="acts"><a class="btn" href="https://wa.me/48571795097?text=Cze%C5%9B%C4%87!%20Chc%C4%99%20darmow%C4%85%20pr%C3%B3bk%C4%99%20dla%20mojej%20firmy%3A%20" target="_blank" rel="noopener" tabindex="-1">Poproś o darmową próbkę</a><a class="lnk" href="#kontakt" tabindex="-1">Wszystkie kontakty</a></div>
+    <div class="strip" id="strip"></div>
+    <p class="keys">Strzałki w lewo i w prawo zmieniają kadr, w górę i w dół rozdział. Spacja zatrzymuje.</p>
+  </div></div>
+</aside>
+
+<dialog id="menu" aria-label="Rozdziały">
+  <div class="grab"></div>
+  <button class="ib x" data-close aria-label="Zamknij" style="color:var(--ink)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2>ZOVU</h2>
+  <ul id="menu-list"></ul>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+document.documentElement.classList.add('js');
+(function(){
+const feed=document.getElementById('feed');
+const chs=[...feed.querySelectorAll('.ch')];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DESK=matchMedia('(min-width:1000px)');
+const WA='https://wa.me/48571795097?text=';
+const LOGO='../logo/hej_avatar.svg', STK=['hit','kciuk','sprzedaje','impreza','wola','mozg'].map(n=>'../logo/st/'+n+'.svg');
+const st=new Map();
+let act=null, pkg='';
+const ic={
+  pause:'<svg viewBox="0 0 24 24" class="pa"><path d="M8 5v14M16 5v14"/></svg><svg viewBox="0 0 24 24" class="pl"><path d="M7 5l12 7-12 7z"/></svg>',
+  grid:'<svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>',
+  heart:'<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  send:'<svg viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>',
+  down:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>'
+};
+const ringOf=ch=>{const r=document.querySelector('.rings [data-ring="'+ch.id+'"] .ring');
+  if(r) return r.outerHTML;
+  const a=ch.dataset.ava; return '<span class="ring">'+(a==='logo'?'<img src="'+LOGO+'" alt="">':'<img src="'+a+'" alt="" loading="lazy">')+'</span>';};
+const warm=ch=>ch&&ch.querySelectorAll('img[data-lz]').forEach(i=>{i.src=i.dataset.lz;i.removeAttribute('data-lz');});
+new MutationObserver(()=>{if(document.documentElement.classList.contains('fullshot')) chs.forEach(warm);}).observe(document.documentElement,{attributes:true});
+
+/* build chrome per chapter */
+chs.forEach((ch,ci)=>{
+  const frames=[...ch.querySelectorAll('.fr')];
+  const ava=ch.dataset.ava==='logo'?'<img class="av logo" src="'+LOGO+'" alt="">':'<img class="av" src="'+ch.dataset.ava+'" alt="" loading="lazy">';
+  ch.insertAdjacentHTML('afterbegin','<div class="ui"><div class="bars" aria-hidden="true">'+frames.map(f=>'<i style="--d:'+(f.dataset.d||6)+'s"><b></b></i>').join('')+'</div>'+
+    '<div class="who">'+ava+'<p><strong>'+ch.dataset.name+'</strong><span>'+ch.dataset.label+'</span></p><span class="sp"></span>'+
+    '<button class="ib" data-pause aria-label="Zatrzymaj lub wznów">'+ic.pause+'</button><button class="ib" data-menu aria-label="Wszystkie rozdziały">'+ic.grid+'</button></div></div>');
+  const last=ci===chs.length-1;
+  ch.insertAdjacentHTML('beforeend',(last?'':'<div class="nudge" aria-hidden="true">'+ic.down+'Dalej</div>')+
+    '<form class="reply" action="#"><div class="in"><span class="chip"><span class="chip-t"></span><button type="button" data-unpkg aria-label="Usuń pakiet">×</button></span>'+
+    '<label for="r-'+ch.id+'">Odpowiedz na relację</label><input id="r-'+ch.id+'" type="text" autocomplete="off" enterkeyhint="send" placeholder="'+(ch.dataset.name==='zovu.pl'?'Odpowiedz na relację…':'Odpowiedz '+ch.dataset.name+'…')+'"></div>'+
+    '<button type="button" class="ib like" aria-label="Polub">'+ic.heart+'</button><button class="ib" aria-label="Wyślij na WhatsApp">'+ic.send+'</button></form>');
+  const bars=[...ch.querySelectorAll('.bars i')];
+  const s={i:0,n:frames.length,frames,bars,track:ch.querySelector('.track')};
+  st.set(ch,s);
+  bars.forEach(b=>b.firstChild.addEventListener('animationend',()=>{ if(ch===act&&!ch.classList.contains('paused')) next(ch,true); }));
+  frames.forEach((f,k)=>{ if(k) f.setAttribute('aria-hidden','true'); });
+});
+
+/* toc + menu */
+const toc=document.getElementById('toc'), ml=document.getElementById('menu-list');
+chs.forEach(ch=>{
+  const nm=ch.dataset.name==='zovu.pl'?ch.dataset.label:ch.dataset.name;
+  toc.insertAdjacentHTML('beforeend','<li><a href="#'+ch.id+'" data-ring="'+ch.id+'">'+ringOf(ch)+nm+'</a></li>');
+  ml.insertAdjacentHTML('beforeend','<li><a href="#'+ch.id+'" data-ring="'+ch.id+'">'+ringOf(ch)+nm+'</a></li>');
+});
+const menu=document.getElementById('menu');
+
+/* frames */
+function show(ch,i){
+  const s=st.get(ch); i=Math.max(0,Math.min(s.n-1,i)); s.i=i;
+  s.track.style.transform='translateX('+(-i*100)+'%)';
+  s.frames.forEach((f,k)=>{f.classList.toggle('on',k===i); f.toggleAttribute('aria-hidden',k!==i); f.inert=k!==i;});
+  s.bars.forEach((b,k)=>{b.classList.remove('on');b.classList.toggle('done',k<i);});
+  const b=s.bars[i]; void b.offsetWidth; b.classList.add('on');
+  const f=s.frames[i]; f.dataset.tone?ch.dataset.tone=f.dataset.tone:ch.removeAttribute('data-tone');
+  ch.classList.remove('end');
+  if(ch===act){ panel(); sync(); }
+}
+function next(ch,auto){const s=st.get(ch); if(s.i<s.n-1) show(ch,s.i+1); else if(auto){ ch.classList.add('end'); } else go(1);}
+function prev(ch){const s=st.get(ch); if(s.i>0) show(ch,s.i-1); else go(-1);}
+function go(d){const k=chs.indexOf(act)+d; if(chs[k]) chs[k].scrollIntoView({behavior:RM?'auto':'smooth'});}
+
+/* videos: only the visible frame plays */
+function sync(){
+  feed.querySelectorAll('video').forEach(v=>{
+    const ch=v.closest('.ch'), s=st.get(ch);
+    const on=ch===act && s.frames[s.i]===v.closest('.fr') && !ch.classList.contains('paused') && !document.hidden && !RM;
+    if(on){ if(!v.getAttribute('src')) v.src=v.dataset.src; const p=v.play(); p&&p.catch(()=>{}); }
+    else if(!v.paused) v.pause();
+  });
+}
+document.addEventListener('visibilitychange',sync);
+
+function setPause(ch,on){ ch.classList.toggle('paused',on); sync(); }
+
+/* active chapter */
+const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting&&e.intersectionRatio>=.6) activate(e.target); }),{root:feed,threshold:[.6]});
+chs.forEach(c=>io.observe(c));
+function activate(ch){
+  if(act===ch) return;
+  if(act){act.classList.remove('act','end','hold');}
+  act=ch; ch.classList.add('act');
+  const ci=chs.indexOf(ch); warm(ch); warm(chs[ci+1]); warm(chs[ci-1]);
+  document.querySelectorAll('[data-ring="'+ch.id+'"]').forEach(a=>a.closest('a').classList.add('seen'));
+  document.querySelectorAll('.toc a').forEach(a=>a.classList.toggle('on',a.dataset.ring===ch.id));
+  show(ch,st.get(ch).i);
+}
+
+/* desktop context panel */
+const cx=document.getElementById('ctx'), cxT=document.getElementById('cx-t'), cxX=document.getElementById('cx-x'), strip=document.getElementById('strip');
+let lastKey='';
+function panel(){
+  if(!DESK.matches||!act) return;
+  const s=st.get(act), f=s.frames[s.i], key=act.id+s.i;
+  if(key===lastKey) return; lastKey=key;
+  const put=()=>{cxT.textContent=f.dataset.t; cxX.textContent=f.dataset.x||'';
+    strip.innerHTML=s.n>1?s.frames.map((fr,k)=>'<button type="button" data-k="'+k+'" class="'+(k===s.i?'on':'')+'">'+fr.dataset.t+'</button>').join(''):'';};
+  if(RM){put();return;}
+  cx.classList.add('sw'); setTimeout(()=>{put();cx.classList.remove('sw');},180);
+}
+strip.addEventListener('click',e=>{const b=e.target.closest('button'); if(b) show(act,+b.dataset.k);});
+DESK.addEventListener('change',()=>{lastKey='';panel();});
+
+/* gestures */
+const isUI=t=>t.closest('a,button,input,label,form,.poll,dialog,.rings');
+let P=null, holdT=0, tapT=0, lastTap=null;
+chs.forEach(ch=>{
+  const s=st.get(ch);
+  ch.addEventListener('pointerdown',e=>{
+    if(e.button>0||isUI(e.target)) return;
+    P={x:e.clientX,y:e.clientY,t:performance.now(),ch,drag:false,hold:false};
+    clearTimeout(holdT);
+    holdT=setTimeout(()=>{ if(P&&!P.drag){P.hold=true; ch.classList.add('hold'); setPause(ch,true);} },260);
+  });
+  ch.addEventListener('pointermove',e=>{
+    if(!P||P.ch!==ch) return;
+    const dx=e.clientX-P.x, dy=e.clientY-P.y;
+    if(!P.drag&&!P.hold&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.2){P.drag=true;clearTimeout(holdT);s.track.classList.add('drag');try{ch.setPointerCapture(e.pointerId)}catch(_){}}
+    if(P.drag){let d=dx; if((s.i===0&&d>0)||(s.i===s.n-1&&d<0)) d*=.35; s.track.style.transform='translateX(calc('+(-s.i*100)+'% + '+d+'px))';}
+  });
+  const end=(e,cancel)=>{
+    if(!P||P.ch!==ch) return;
+    clearTimeout(holdT);
+    const dx=e.clientX-P.x, dt=performance.now()-P.t;
+    if(P.hold){ ch.classList.remove('hold'); setPause(ch,false); }
+    else if(P.drag){ s.track.classList.remove('drag'); const v=dx/dt;
+      if(dx<-60||v<-.5) next(ch); else if(dx>60||v>.5) prev(ch); else show(ch,s.i); }
+    else if(!cancel){
+      const x=e.clientX,y=e.clientY;
+      if(lastTap&&performance.now()-lastTap.t<300&&Math.hypot(x-lastTap.x,y-lastTap.y)<40){ clearTimeout(tapT); lastTap=null; like(ch,x,y); }
+      else { lastTap={t:performance.now(),x,y}; clearTimeout(tapT);
+        tapT=setTimeout(()=>{ lastTap=null; const r=ch.getBoundingClientRect(); (x-r.left<r.width*.33)?prev(ch):next(ch); },240); }
+    }
+    P=null;
+  };
+  ch.addEventListener('pointerup',e=>end(e,false));
+  ch.addEventListener('pointercancel',e=>end(e,true));
+  ch.addEventListener('contextmenu',e=>{ if(!isUI(e.target)) e.preventDefault(); });
+
+  ch.querySelector('[data-pause]').addEventListener('click',()=>setPause(ch,!ch.classList.contains('paused')));
+  ch.querySelector('[data-menu]').addEventListener('click',()=>{ setPause(ch,true); menu.showModal(); });
+  ch.querySelector('.like').addEventListener('click',e=>{ const r=e.currentTarget.getBoundingClientRect(); like(ch,r.left+r.width/2,r.top-40); });
+  const form=ch.querySelector('.reply'), inp=form.querySelector('input');
+  inp.addEventListener('focus',()=>setPause(ch,true));
+  inp.addEventListener('blur',()=>setPause(ch,false));
+  form.addEventListener('submit',e=>{
+    e.preventDefault();
+    const s=st.get(ch), f=s.frames[s.i];
+    const txt=inp.value.trim()||'Chcę darmową próbkę dla mojej firmy.';
+    const msg='Cześć! '+txt+(pkg?'\nPakiet: '+pkg:'')+'\n(odpowiedź na relację: '+f.dataset.t+')';
+    const bub=document.createElement('div'); bub.className='bub'; bub.textContent=txt;
+    const r=ch.getBoundingClientRect(); bub.style.bottom=(r.bottom-form.getBoundingClientRect().top+8)+'px';
+    ch.appendChild(bub); setTimeout(()=>bub.remove(),800);
+    inp.value=''; inp.blur();
+    toast('Otwieramy WhatsApp');
+    const url=WA+encodeURIComponent(msg);
+    if(!window.__noNav) setTimeout(()=>window.open(url,'_blank','noopener'),RM?0:520);
+  });
+});
+menu.addEventListener('click',e=>{ if(e.target===menu||e.target.closest('[data-close]')||e.target.closest('a')) { menu.close(); } });
+menu.addEventListener('close',()=>act&&setPause(act,false));
+
+/* like: double tap anywhere */
+function like(ch,x,y){
+  const r=ch.getBoundingClientRect(), im=document.createElement('img');
+  im.src=STK[Math.floor(Math.random()*STK.length)]; im.alt=''; im.className='pop'; im.style.left=(x-r.left)+'px'; im.style.top=(y-r.top)+'px';
+  ch.appendChild(im); setTimeout(()=>im.remove(),950);
+  const b=ch.querySelector('.like'); b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); b.setAttribute('aria-pressed','true');
+}
+
+/* package choice → every reply bar */
+function setPkg(p){
+  pkg=p;
+  document.querySelectorAll('.opt').forEach(o=>o.classList.toggle('sel',o.dataset.pkg===p));
+  document.querySelectorAll('.reply').forEach(f=>{f.classList.toggle('has-pkg',!!p); const c=f.querySelector('.chip-t'); c.textContent=p; f.style.setProperty('--cw',(f.querySelector('.chip').offsetWidth+14)+'px');});
+  if(p) toast(p+': dopisane do wiadomości');
+}
+document.addEventListener('click',e=>{
+  const o=e.target.closest('[data-pkg]'); if(o){ setPkg(o.dataset.pkg); }
+  const j=e.target.closest('[data-jump]'); if(j){ show(j.closest('.ch'),+j.dataset.jump); }
+  if(e.target.closest('[data-unpkg]')) setPkg('');
+});
+
+let tT=0; const tEl=document.getElementById('toast');
+function toast(t){ const host=DESK.matches?(act||document.body):document.body; if(tEl.parentNode!==host) host.appendChild(tEl); tEl.textContent=t; tEl.classList.add('on'); clearTimeout(tT); tT=setTimeout(()=>tEl.classList.remove('on'),1800); }
+
+/* keyboard */
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('input')||menu.open||!act) return;
+  if(e.key==='ArrowRight'){next(act);e.preventDefault();}
+  else if(e.key==='ArrowLeft'){prev(act);e.preventDefault();}
+  else if(e.key==='ArrowDown'||e.key==='PageDown'){go(1);e.preventDefault();}
+  else if(e.key==='ArrowUp'||e.key==='PageUp'){go(-1);e.preventDefault();}
+  else if(e.key===' '&&!e.target.closest('a,button')){setPause(act,!act.classList.contains('paused'));e.preventDefault();}
+});
+
+/* countdown sticker, 48h from the moment you read it */
+const cd=document.getElementById('cd'); const t0=Date.now()+48*3600e3;
+function tick(){ const d=Math.max(0,t0-Date.now()), h=Math.floor(d/3600e3), m=Math.floor(d/6e4)%60, s=Math.floor(d/1e3)%60;
+  cd.textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'); }
+tick(); if(!RM) setInterval(tick,1000);
+
+activate(chs[0]);
+})();
+</script>
+</body>
+</html>
